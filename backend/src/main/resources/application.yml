@@ -12,6 +12,8 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    format:
+      date: iso
   flyway:
     locations: classpath:db/migration,classpath:db/seed
 

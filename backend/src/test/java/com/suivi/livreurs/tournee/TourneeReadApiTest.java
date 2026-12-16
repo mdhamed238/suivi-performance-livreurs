@@ -120,4 +120,10 @@ class TourneeReadApiTest {
                 .andExpect(jsonPath("$[2].tauxLivraison").value(nullValue()))
                 .andExpect(jsonPath("$[2].tauxPhotos").value(nullValue()));
     }
+
+    @Test
+    void listWithMalformedDateReturns400() throws Exception {
+        mvc.perform(get("/api/tournees").param("from", "2026-13-45"))
+                .andExpect(status().isBadRequest());
+    }
 }

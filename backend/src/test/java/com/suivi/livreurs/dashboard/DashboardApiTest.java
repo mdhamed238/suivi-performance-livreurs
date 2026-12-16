@@ -1,0 +1,85 @@
+package com.suivi.livreurs.dashboard;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.suivi.livreurs.TestData;
+import com.suivi.livreurs.TestcontainersConfiguration;
+import java.time.LocalDate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class DashboardApiTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    TestData data;
+
+    @BeforeEach
+    void setUp() {
+        data = new TestData(jdbc);
+        long alice = data.livreur("Alice");
+        data.tournee(alice, LocalDate.of(2026, 11, 5), 100, 96, 2, 96);
+        data.livreur("Zoe");
+    }
+
+    @AfterEach
+    void tearDown() {
+        data.clear();
+    }
+
+    @Test
+    void dashboardReturnsRows() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].nom").value("Alice"))
+                .andExpect(jsonPath("$[0].tauxLivraison").value(0.96))
+                .andExpect(jsonPath("$[0].sousObjectif").value(true))
+                .andExpect(jsonPath("$[1].nom").value("Zoe"))
+                .andExpect(jsonPath("$[1].tauxLivraison").value(nullValue()));
+    }
+
+    @Test
+    void dashboardRequiresFromAndTo() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-11-01")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/dashboard").param("to", "2026-11-30")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void dashboardWithReversedPeriodReturns400() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-11-30").param("to", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.from").exists());
+    }
+
+    @Test
+    void dashboardWithMalformedDateReturns400() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-13-45").param("to", "2026-11-30"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void dashboardWithUnknownLivreurIsEmpty() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-11-01").param("to", "2026-11-30").param("livreurId", "999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+}

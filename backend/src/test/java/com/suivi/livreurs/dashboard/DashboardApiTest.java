@@ -90,4 +90,42 @@ class DashboardApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void evolutionReturnsOneRowPerDay() throws Exception {
+        mvc.perform(get("/api/dashboard/evolution").param("from", "2026-11-01").param("to", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(30)))
+                .andExpect(jsonPath("$[4].date").value("2026-11-05"))
+                .andExpect(jsonPath("$[4].tauxLivraison").value(0.96))
+                .andExpect(jsonPath("$[0].tauxLivraison").value(nullValue()));
+    }
+
+    @Test
+    void evolutionValidatesPeriod() throws Exception {
+        mvc.perform(get("/api/dashboard/evolution").param("from", "2026-11-30").param("to", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.from").exists());
+        mvc.perform(get("/api/dashboard/evolution").param("from", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.to").value("Champ obligatoire"));
+    }
+
+    @Test
+    void objectifsAreExposed() throws Exception {
+        mvc.perform(get("/api/dashboard/objectifs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tauxLivraisonMin").value(0.98))
+                .andExpect(jsonPath("$.tauxPhotosMin").value(0.95))
+                .andExpect(jsonPath("$.dnrSeuil").value(2));
+    }
+
+    @Test
+    void evolutionPeriodIsCapped() throws Exception {
+        mvc.perform(get("/api/dashboard/evolution").param("from", "2025-01-01").param("to", "2026-01-01"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/dashboard/evolution").param("from", "2025-01-01").param("to", "2026-01-02"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.from").value("Période limitée à 366 jours pour l'évolution"));
+    }
 }

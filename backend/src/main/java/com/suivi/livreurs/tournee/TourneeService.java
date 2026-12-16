@@ -6,6 +6,7 @@ import com.suivi.livreurs.livreur.LivreurRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TourneeService {
+
+    private static final String CONTRAINTE_UNICITE = "uq_tournee_livreur_jour";
 
     private static final Sort TRI = Sort.by(Sort.Order.desc("dateTournee"), Sort.Order.asc("livreur.nom"));
 
@@ -48,8 +51,20 @@ public class TourneeService {
             return TourneeDto.from(saved);
         } catch (DataIntegrityViolationException e) {
             // Saisie concurrente du même livreur/jour : la contrainte unique a tranché.
-            throw new DuplicateTourneeException();
+            if (violeUniciteLivreurJour(e)) {
+                throw new DuplicateTourneeException();
+            }
+            throw e;
         }
+    }
+
+    private static boolean violeUniciteLivreurJour(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException cve) {
+                return CONTRAINTE_UNICITE.equalsIgnoreCase(cve.getConstraintName());
+            }
+        }
+        return false;
     }
 
     @Transactional(readOnly = true)

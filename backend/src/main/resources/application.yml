@@ -2,7 +2,7 @@ spring:
   application:
     name: suivi
   datasource:
-    url: jdbc:postgresql://localhost:5432/suivi
+    url: jdbc:postgresql://localhost:5433/suivi
     username: suivi
     password: suivi
   jpa:

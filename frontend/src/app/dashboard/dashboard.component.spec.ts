@@ -61,6 +61,14 @@ describe('DashboardComponent', () => {
     expect(lignes()[1].textContent).toContain('indéterminé');
   });
 
+  it('masque les anciens résultats quand la période saisie est invalide', () => {
+    fixture.componentInstance.filtres.controls.from.setValue('');
+    fixture.componentInstance.charger();
+    fixture.detectChanges();
+    expect(lignes().length).toBe(0);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Choisir une date de début et une date de fin');
+  });
+
   it("affiche l'erreur du serveur", () => {
     fixture.componentInstance.charger();
     http.expectOne(r => r.url === '/api/dashboard').flush(

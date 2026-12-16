@@ -36,6 +36,7 @@ export class DashboardComponent {
 
   charger(): void {
     if (this.filtres.invalid) {
+      this.lignes.set(null);
       this.erreur.set('Choisir une date de début et une date de fin');
       return;
     }

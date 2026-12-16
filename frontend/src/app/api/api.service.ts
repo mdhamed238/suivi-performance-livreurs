@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateTournee, DashboardRow, Livreur, Tournee } from './models';
+import { CreateTournee, DashboardRow, EvolutionJour, Livreur, Objectifs, Tournee } from './models';
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
@@ -34,5 +34,13 @@ export class ApiService {
 
   getDashboard(f: { from: string; to: string; livreurId?: number | null }): Observable<DashboardRow[]> {
     return this.http.get<DashboardRow[]>('/api/dashboard', { params: toParams(f) });
+  }
+
+  getEvolution(f: { from: string; to: string; livreurId?: number | null }): Observable<EvolutionJour[]> {
+    return this.http.get<EvolutionJour[]>('/api/dashboard/evolution', { params: toParams(f) });
+  }
+
+  getObjectifs(): Observable<Objectifs> {
+    return this.http.get<Objectifs>('/api/dashboard/objectifs');
   }
 }

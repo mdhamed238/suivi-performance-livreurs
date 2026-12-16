@@ -18,8 +18,11 @@ describe('DashboardComponent', () => {
   let http: HttpTestingController;
   const today = todayParis();
   const from = addDays(today, -29);
+  const prevFrom = addDays(today, -59);
+  const prevTo = addDays(today, -30);
 
-  const lignes = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+  const page = () => fixture.nativeElement as HTMLElement;
+  const lignes = () => Array.from(page().querySelectorAll('table.livreurs tbody tr'));
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -30,9 +33,15 @@ describe('DashboardComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/livreurs').flush([]);
+    http.expectOne('/api/dashboard/objectifs').flush({ tauxLivraisonMin: 0.98, tauxPhotosMin: 0.95, dnrSeuil: 2 });
     http.expectOne(`/api/dashboard?from=${from}&to=${today}`).flush([
-      row({ livreurId: 1, nom: 'David', nbDnr: 2, alerteDnr: true, sousObjectif: true }),
-      row({ livreurId: 2, nom: 'Zoe', joursTravailles: 0, tauxLivraison: null, tauxPhotos: null }),
+      row({ livreurId: 1, nom: 'Bruno', colisPrevus: 100, colisLivres: 96, tauxLivraison: 0.96, photosConformes: 96, tauxPhotos: 1, alerteLivraison: true, sousObjectif: true }),
+      row({ livreurId: 2, nom: 'David', nbDnr: 2, alerteDnr: true, sousObjectif: true }),
+      row({ livreurId: 3, nom: 'Karim', joursTravailles: 0, colisPrevus: 0, colisLivres: 0, photosConformes: 0, tauxLivraison: null, tauxPhotos: null }),
+    ]);
+    http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).flush([
+      row({ livreurId: 1, nom: 'Bruno', tauxLivraison: 0.995 }),
+      row({ livreurId: 2, nom: 'David', nbDnr: 0 }),
     ]);
     fixture.detectChanges();
   });
@@ -45,20 +54,42 @@ describe('DashboardComponent', () => {
     expect(v.to).toBe(today);
   });
 
+  it('affiche la synthèse de la période', () => {
+    const synthese = page().querySelector('.synthese')?.textContent ?? '';
+    expect(synthese).toContain('2 / 3');
+    expect(synthese).toContain('Livreurs sous objectif');
+    expect(synthese).toContain('98,00 %');
+  });
+
+  it('affiche les objectifs renvoyés par le serveur', () => {
+    expect(page().querySelector('.legende')?.textContent).toContain('≥ 98,00 %');
+    expect(page().querySelector('.legende')?.textContent).toContain('moins de 2 DNR');
+  });
+
   it('met en évidence les livreurs sous objectif', () => {
     expect(lignes()[0].classList).toContain('sous-objectif');
-    expect(lignes()[1].classList).not.toContain('sous-objectif');
+    expect(lignes()[2].classList).not.toContain('sous-objectif');
     expect(lignes()[0].textContent).toContain('Sous objectif');
   });
 
   it("marque l'indicateur en défaut", () => {
-    const dnr = lignes()[0].querySelector('td.dnr');
-    expect(dnr?.classList).toContain('alerte');
-    expect(lignes()[0].querySelector('td.taux-livraison')?.classList).not.toContain('alerte');
+    expect(lignes()[1].querySelector('td.dnr')?.classList).toContain('alerte');
+    expect(lignes()[1].querySelector('td.taux-livraison')?.classList).not.toContain('alerte');
+  });
+
+  it('compare chaque livreur à la période précédente', () => {
+    expect(lignes()[0].querySelector('td.evol-livraison')?.textContent).toContain('↓ 3,50 pts');
+    expect(lignes()[1].querySelector('td.evol-dnr')?.textContent).toContain('+2');
+    expect(lignes()[2].querySelector('td.evol-livraison')?.textContent).toContain('—');
+  });
+
+  it("indique ce qu'il manque pour atteindre l'objectif", () => {
+    expect(lignes()[0].querySelector('td.a-rattraper')?.textContent).toContain('2 colis livrés');
+    expect(lignes()[2].querySelector('td.a-rattraper')?.textContent?.trim()).toBe('');
   });
 
   it('affiche indéterminé pour un taux non calculable', () => {
-    expect(lignes()[1].textContent).toContain('indéterminé');
+    expect(lignes()[2].textContent).toContain('indéterminé');
   });
 
   it('masque les anciens résultats quand la période saisie est invalide', () => {
@@ -66,16 +97,19 @@ describe('DashboardComponent', () => {
     fixture.componentInstance.charger();
     fixture.detectChanges();
     expect(lignes().length).toBe(0);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Choisir une date de début et une date de fin');
+    expect(page().querySelector('.synthese')).toBeNull();
+    expect(page().textContent).toContain('Choisir une date de début et une date de fin');
   });
 
   it("affiche l'erreur du serveur", () => {
     fixture.componentInstance.charger();
-    http.expectOne(r => r.url === '/api/dashboard').flush(
+    http.expectOne(`/api/dashboard?from=${from}&to=${today}`).flush(
       { status: 400, errors: { from: 'La date de début doit être antérieure ou égale à la date de fin' } },
       { status: 400, statusText: 'Bad Request' },
     );
+    // La requête de comparaison est annulée dès que la requête principale échoue.
+    expect(http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).cancelled).toBe(true);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('La date de début doit être antérieure');
+    expect(page().textContent).toContain('La date de début doit être antérieure');
   });
 });

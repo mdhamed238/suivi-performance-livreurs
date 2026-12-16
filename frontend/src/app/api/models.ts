@@ -44,6 +44,24 @@ export interface DashboardRow {
   sousObjectif: boolean;
 }
 
+export interface EvolutionJour {
+  date: string;
+  tournees: number;
+  colisPrevus: number;
+  colisLivres: number;
+  tauxLivraison: number | null;
+  nbDnr: number;
+  photosConformes: number;
+  tauxPhotos: number | null;
+}
+
+/** Seuils configurés côté serveur : alerte si taux < min, ou si DNR ≥ seuil. */
+export interface Objectifs {
+  tauxLivraisonMin: number;
+  tauxPhotosMin: number;
+  dnrSeuil: number;
+}
+
 export interface ProblemDetail {
   status: number;
   detail?: string;

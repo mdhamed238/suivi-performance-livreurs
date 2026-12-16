@@ -106,3 +106,35 @@ tr.sous-objectif {
 td small {
   color: #777;
 }
+
+.synthese {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 150px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #ccc;
+}
+
+.tuile .libelle {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.tuile .valeur {
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.evol {
+  color: #555;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}

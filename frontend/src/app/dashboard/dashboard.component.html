@@ -15,28 +15,69 @@
   <button type="submit">Afficher</button>
 </form>
 
-<p class="legende">
-  Objectifs : taux de livraison ≥ 98 %, taux de photos conformes ≥ 95 %, moins de 2 DNR.
-  Les livreurs sous objectif sont surlignés et l'indicateur en défaut est en rouge.
-</p>
+@if (objectifs(); as o) {
+  <p class="legende">
+    Objectifs : taux de livraison ≥ {{ o.tauxLivraisonMin | taux }}, taux de photos conformes ≥ {{ o.tauxPhotosMin | taux }},
+    moins de {{ o.dnrSeuil }} DNR. Les livreurs sous objectif sont surlignés et l'indicateur en défaut est en rouge.
+  </p>
+}
 
 @if (erreur(); as e) {
   <p class="erreur">{{ e }}</p>
 }
 
 @if (lignes(); as liste) {
+  @if (resume(); as s) {
+    <section class="synthese" aria-label="Synthèse de la période">
+      <div class="tuile">
+        <span class="libelle">Livreurs sous objectif</span>
+        <span class="valeur" [class.alerte]="s.sousObjectif > 0">{{ s.sousObjectif }} / {{ s.livreurs }}</span>
+      </div>
+      <div class="tuile">
+        <span class="libelle">Tournées</span>
+        <span class="valeur">{{ nombre(s.tournees) }}</span>
+      </div>
+      <div class="tuile">
+        <span class="libelle">Colis livrés / prévus</span>
+        <span class="valeur">{{ nombre(s.colisLivres) }} / {{ nombre(s.colisPrevus) }}</span>
+      </div>
+      <div class="tuile">
+        <span class="libelle">Taux de livraison</span>
+        <span class="valeur">{{ s.tauxLivraison | taux }}</span>
+        <span class="evol">{{ formatEcartPoints(s.tauxLivraison === null || resumePrecedent().tauxLivraison === null ? null : (s.tauxLivraison - resumePrecedent().tauxLivraison!) * 100) }}</span>
+      </div>
+      <div class="tuile">
+        <span class="libelle">Taux de photos conformes</span>
+        <span class="valeur">{{ s.tauxPhotos | taux }}</span>
+        <span class="evol">{{ formatEcartPoints(s.tauxPhotos === null || resumePrecedent().tauxPhotos === null ? null : (s.tauxPhotos - resumePrecedent().tauxPhotos!) * 100) }}</span>
+      </div>
+      <div class="tuile">
+        <span class="libelle">DNR</span>
+        <span class="valeur">{{ s.nbDnr }}</span>
+        <span class="evol">{{ formatEcartDnr(precedent().length ? s.nbDnr - resumePrecedent().nbDnr : null) }}</span>
+      </div>
+    </section>
+    @if (periodeComparee(); as p) {
+      <p class="legende">Les évolutions comparent à la période précédente de même durée, du {{ p.from }} au {{ p.to }}.</p>
+    }
+  }
+
   @if (liste.length === 0) {
     <p>Aucun livreur sur cette période</p>
   } @else {
-    <table>
+    <table class="livreurs">
       <thead>
         <tr>
           <th>Livreur</th>
           <th>Jours travaillés</th>
           <th>Taux livraison</th>
+          <th>Évol.</th>
           <th>DNR</th>
+          <th>Évol.</th>
           <th>Taux photos conformes</th>
+          <th>Évol.</th>
           <th>Statut</th>
+          <th>À rattraper</th>
         </tr>
       </thead>
       <tbody>
@@ -47,11 +88,15 @@
             <td class="num taux-livraison" [class.alerte]="r.alerteLivraison">
               {{ r.tauxLivraison | taux }} <small>({{ r.colisLivres }}/{{ r.colisPrevus }})</small>
             </td>
+            <td class="num evol evol-livraison">{{ formatEcartPoints(evolution(r.livreurId).livraison) }}</td>
             <td class="num dnr" [class.alerte]="r.alerteDnr">{{ r.nbDnr }}</td>
+            <td class="num evol evol-dnr">{{ formatEcartDnr(evolution(r.livreurId).dnr) }}</td>
             <td class="num taux-photos" [class.alerte]="r.alertePhotos">
               {{ r.tauxPhotos | taux }} <small>({{ r.photosConformes }}/{{ r.colisLivres }})</small>
             </td>
+            <td class="num evol evol-photos">{{ formatEcartPoints(evolution(r.livreurId).photos) }}</td>
             <td [class.alerte]="r.sousObjectif">{{ r.sousObjectif ? 'Sous objectif' : 'OK' }}</td>
+            <td class="a-rattraper">{{ aRattraper(r) }}</td>
           </tr>
         }
       </tbody>

@@ -1,4 +1,4 @@
-import { addDays, todayParis } from './dates';
+import { addDays, moisPrecedent, todayParis } from './dates';
 
 describe('dates', () => {
   it('ajoute ou retire des jours sur une date ISO', () => {
@@ -9,5 +9,11 @@ describe('dates', () => {
 
   it("renvoie la date du jour au format ISO", () => {
     expect(todayParis()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('donne le mois calendaire précédent, bornes incluses', () => {
+    expect(moisPrecedent('2026-12-16')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(moisPrecedent('2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(moisPrecedent('2026-01-05')).toEqual({ from: '2025-12-01', to: '2025-12-31' });
   });
 });

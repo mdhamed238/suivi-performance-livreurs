@@ -1,0 +1,70 @@
+<h1>Statistiques sur une période</h1>
+
+<form class="filtres" [formGroup]="filtres" (ngSubmit)="charger()">
+  <label>Du <input type="date" formControlName="from" /></label>
+  <label>Au <input type="date" formControlName="to" /></label>
+  <label>Seuil DNR <input type="number" min="1" step="1" formControlName="dnrMin" /></label>
+  <button type="submit">Afficher</button>
+</form>
+
+@if (erreur(); as e) {
+  <p class="erreur">{{ e }}</p>
+}
+
+@if (resultats(); as r) {
+  <section class="taux">
+    <h2>Taux de livraison par livreur</h2>
+    @if (r.taux.length === 0) {
+      <p>Aucune tournée sur cette période</p>
+    } @else {
+      <table>
+        <thead><tr><th>Livreur</th><th>Tournées</th><th>Colis livrés / prévus</th><th>Taux de livraison</th></tr></thead>
+        <tbody>
+          @for (t of r.taux; track t.livreurId) {
+            <tr>
+              <td>{{ t.nom }}</td>
+              <td class="num">{{ t.tournees }}</td>
+              <td class="num">{{ t.colisLivres }} / {{ t.colisPrevus }}</td>
+              <td class="num">{{ t.tauxLivraison | taux }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="dnr">
+    <h2>Livreurs ayant cumulé au moins {{ r.dnrMin }} DNR</h2>
+    @if (r.dnr.length === 0) {
+      <p>Aucun livreur n'atteint ce seuil sur cette période</p>
+    } @else {
+      <table>
+        <thead><tr><th>Livreur</th><th>Tournées</th><th>DNR cumulés</th></tr></thead>
+        <tbody>
+          @for (d of r.dnr; track d.livreurId) {
+            <tr><td>{{ d.nom }}</td><td class="num">{{ d.tournees }}</td><td class="num">{{ d.nbDnr }}</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="sans-tournee">
+    <h2>Livreurs actifs sans aucune tournée</h2>
+    @if (r.sansTournee.length === 0) {
+      <p>Tous les livreurs actifs ont effectué au moins une tournée</p>
+    } @else {
+      <table>
+        <thead><tr><th>Livreur</th><th>Date d'entrée</th></tr></thead>
+        <tbody>
+          @for (l of r.sansTournee; track l.id) {
+            <tr>
+              <td>{{ l.nom }}</td>
+              <td>{{ l.dateEntree }}{{ l.dateEntree > r.to ? ' (entré après la période)' : '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

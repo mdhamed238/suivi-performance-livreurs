@@ -62,6 +62,22 @@ export interface Objectifs {
   dnrSeuil: number;
 }
 
+export interface TauxLivreur {
+  livreurId: number;
+  nom: string;
+  tournees: number;
+  colisPrevus: number;
+  colisLivres: number;
+  tauxLivraison: number | null;
+}
+
+export interface CumulDnr {
+  livreurId: number;
+  nom: string;
+  tournees: number;
+  nbDnr: number;
+}
+
 export interface ProblemDetail {
   status: number;
   detail?: string;

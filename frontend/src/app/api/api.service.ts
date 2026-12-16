@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateTournee, DashboardRow, EvolutionJour, Livreur, Objectifs, Tournee } from './models';
+import { CreateTournee, CumulDnr, DashboardRow, EvolutionJour, Livreur, Objectifs, TauxLivreur, Tournee } from './models';
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
@@ -42,5 +42,17 @@ export class ApiService {
 
   getObjectifs(): Observable<Objectifs> {
     return this.http.get<Objectifs>('/api/dashboard/objectifs');
+  }
+
+  getStatsTaux(p: { from: string; to: string }): Observable<TauxLivreur[]> {
+    return this.http.get<TauxLivreur[]>('/api/stats/taux-livraison', { params: toParams(p) });
+  }
+
+  getStatsDnr(p: { from: string; to: string; min: number }): Observable<CumulDnr[]> {
+    return this.http.get<CumulDnr[]>('/api/stats/dnr', { params: toParams(p) });
+  }
+
+  getStatsSansTournee(p: { from: string; to: string }): Observable<Livreur[]> {
+    return this.http.get<Livreur[]>('/api/stats/sans-tournee', { params: toParams(p) });
   }
 }

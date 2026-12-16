@@ -62,6 +62,36 @@
     }
   }
 
+  <section class="graphiques">
+    @if (erreurEvolution(); as e) {
+      <p class="erreur">Évolution quotidienne non affichée : {{ e }}</p>
+    }
+    @if (graphiqueEvolution(); as c) {
+      <h2>Évolution quotidienne ({{ perimetre() }})</h2>
+      <app-graphique [config]="c" titre="Évolution quotidienne des taux de livraison et de photos conformes" [hauteur]="300" />
+    }
+    <div class="grille-graphiques">
+      @if (graphiqueEcartLivraison(); as c) {
+        <div>
+          <h2>Écart à l'objectif de livraison (points)</h2>
+          <app-graphique [config]="c" titre="Écart de chaque livreur à l'objectif de livraison" [hauteur]="hauteurBarres()" />
+        </div>
+      }
+      @if (graphiqueEcartPhotos(); as c) {
+        <div>
+          <h2>Écart à l'objectif de photos (points)</h2>
+          <app-graphique [config]="c" titre="Écart de chaque livreur à l'objectif de photos conformes" [hauteur]="hauteurBarres()" />
+        </div>
+      }
+      @if (graphiqueDnr(); as c) {
+        <div>
+          <h2>DNR par livreur</h2>
+          <app-graphique [config]="c" titre="Nombre de DNR par livreur" [hauteur]="hauteurBarres()" />
+        </div>
+      }
+    </div>
+  </section>
+
   @if (liste.length === 0) {
     <p>Aucun livreur sur cette période</p>
   } @else {

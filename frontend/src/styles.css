@@ -138,3 +138,21 @@ td small {
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+h2 {
+  font-size: 1rem;
+  margin: 1.2rem 0 0.5rem;
+}
+
+.graphique {
+  position: relative;
+  max-width: 1100px;
+}
+
+.grille-graphiques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+  max-width: 1100px;
+  margin-bottom: 1.5rem;
+}

@@ -1,11 +1,15 @@
 import { Routes } from '@angular/router';
-import { DashboardComponent } from './dashboard/dashboard.component';
 import { SaisieComponent } from './saisie/saisie.component';
 import { TourneesComponent } from './tournees/tournees.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-  { path: 'dashboard', component: DashboardComponent, title: 'Tableau de bord' },
+  // Chargé à la demande : Chart.js n'alourdit pas le bundle initial.
+  {
+    path: 'dashboard',
+    loadComponent: () => import('./dashboard/dashboard.component').then(m => m.DashboardComponent),
+    title: 'Tableau de bord',
+  },
   { path: 'saisie', component: SaisieComponent, title: 'Saisie' },
   { path: 'tournees', component: TourneesComponent, title: 'Tournées' },
   { path: '**', redirectTo: 'dashboard' },

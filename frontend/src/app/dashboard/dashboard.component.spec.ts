@@ -25,6 +25,8 @@ describe('DashboardComponent', () => {
   const lignes = () => Array.from(page().querySelectorAll('table.livreurs tbody tr'));
 
   beforeEach(async () => {
+    // jsdom n'a pas de canvas : on neutralise le contexte 2D, les graphiques ne sont alors pas dessinés.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -42,6 +44,9 @@ describe('DashboardComponent', () => {
     http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).flush([
       row({ livreurId: 1, nom: 'Bruno', tauxLivraison: 0.995 }),
       row({ livreurId: 2, nom: 'David', nbDnr: 0 }),
+    ]);
+    http.expectOne(`/api/dashboard/evolution?from=${from}&to=${today}`).flush([
+      { date: today, tournees: 3, colisPrevus: 300, colisLivres: 296, tauxLivraison: 0.9867, nbDnr: 0, photosConformes: 296, tauxPhotos: 1 },
     ]);
     fixture.detectChanges();
   });
@@ -109,7 +114,31 @@ describe('DashboardComponent', () => {
     );
     // La requête de comparaison est annulée dès que la requête principale échoue.
     expect(http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).cancelled).toBe(true);
+    expect(http.expectOne(`/api/dashboard/evolution?from=${from}&to=${today}`).cancelled).toBe(true);
     fixture.detectChanges();
     expect(page().textContent).toContain('La date de début doit être antérieure');
+  });
+
+  it("affiche le graphique d'évolution et les trois graphiques de comparaison", () => {
+    const graphiques = Array.from(page().querySelectorAll('app-graphique canvas')).map(c => c.getAttribute('aria-label'));
+    expect(graphiques).toEqual([
+      "Évolution quotidienne des taux de livraison et de photos conformes",
+      "Écart de chaque livreur à l'objectif de livraison",
+      "Écart de chaque livreur à l'objectif de photos conformes",
+      'Nombre de DNR par livreur',
+    ]);
+  });
+
+  it("reste utilisable si l'évolution quotidienne est refusée", () => {
+    fixture.componentInstance.charger();
+    http.expectOne(`/api/dashboard?from=${from}&to=${today}`).flush([row({ livreurId: 1, nom: 'Alice' })]);
+    http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).flush([]);
+    http.expectOne(`/api/dashboard/evolution?from=${from}&to=${today}`).flush(
+      { status: 400, errors: { from: "Période limitée à 366 jours pour l'évolution" } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+    expect(lignes().length).toBe(1);
+    expect(page().textContent).toContain("Période limitée à 366 jours pour l'évolution");
   });
 });

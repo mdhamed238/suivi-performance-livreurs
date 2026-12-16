@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { ApiService } from '../api/api.service';
-import { DashboardRow, Livreur, Objectifs } from '../api/models';
+import { DashboardRow, EvolutionJour, Livreur, Objectifs } from '../api/models';
 import { addDays, todayParis } from '../shared/dates';
 import { messageErreur } from '../shared/erreurs';
+import { GraphiqueComponent } from '../shared/graphique.component';
 import { TauxPipe } from '../shared/taux.pipe';
 import {
   colisManquants,
@@ -17,10 +18,11 @@ import {
   photosManquantes,
   synthese,
 } from './analyse';
+import { configDnr, configEcart, configEvolution } from './graphiques';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, TauxPipe],
+  imports: [ReactiveFormsModule, TauxPipe, GraphiqueComponent],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent {
@@ -32,6 +34,9 @@ export class DashboardComponent {
   readonly precedent = signal<DashboardRow[]>([]);
   readonly periodeComparee = signal<{ from: string; to: string } | null>(null);
   readonly erreur = signal<string | null>(null);
+  readonly jours = signal<EvolutionJour[] | null>(null);
+  readonly erreurEvolution = signal<string | null>(null);
+  readonly perimetre = signal('toute l\'équipe');
 
   readonly resume = computed(() => {
     const l = this.lignes();
@@ -39,6 +44,17 @@ export class DashboardComponent {
   });
   readonly resumePrecedent = computed(() => synthese(this.precedent()));
   readonly evolutions = computed(() => comparer(this.lignes() ?? [], this.precedent()));
+
+  readonly graphiqueEvolution = computed(() => {
+    const j = this.jours();
+    const o = this.objectifs();
+    return j && o ? configEvolution(j, o) : null;
+  });
+  readonly graphiqueEcartLivraison = computed(() => this.configLivreurs((r, o) => configEcart(r, o, 'livraison')));
+  readonly graphiqueEcartPhotos = computed(() => this.configLivreurs((r, o) => configEcart(r, o, 'photos')));
+  readonly graphiqueDnr = computed(() => this.configLivreurs(configDnr));
+  /** Hauteur des graphiques en barres : une bande par livreur. */
+  readonly hauteurBarres = computed(() => 60 + 28 * (this.lignes()?.length ?? 0));
 
   readonly formatEcartPoints = formatEcartPoints;
   readonly formatEcartDnr = formatEcartDnr;
@@ -74,10 +90,19 @@ export class DashboardComponent {
     forkJoin({
       actuel: this.api.getDashboard(f),
       precedent: this.api.getDashboard({ ...prec, livreurId: f.livreurId }),
+      // L'évolution est secondaire : son refus (période trop longue) ne doit pas masquer le tableau.
+      evolution: this.api.getEvolution(f).pipe(
+        map(jours => ({ jours, erreur: null as string | null })),
+        catchError((e: HttpErrorResponse) => of({ jours: null, erreur: messageErreur(e) })),
+      ),
     }).subscribe({
-      next: ({ actuel, precedent }) => {
+      next: ({ actuel, precedent, evolution }) => {
         this.periodeComparee.set(prec);
         this.precedent.set(precedent);
+        this.jours.set(evolution.jours);
+        this.erreurEvolution.set(evolution.erreur);
+        const livreur = this.livreurs().find(l => l.id === f.livreurId);
+        this.perimetre.set(livreur ? livreur.nom : 'toute l\'équipe');
         this.lignes.set(actuel);
       },
       error: (e: HttpErrorResponse) => {
@@ -107,6 +132,12 @@ export class DashboardComponent {
       parts.push(`${photos} photo${photos > 1 ? 's' : ''} conforme${photos > 1 ? 's' : ''}`);
     }
     return parts.join(', ');
+  }
+
+  private configLivreurs<T>(fabrique: (rows: DashboardRow[], o: Objectifs) => T): T | null {
+    const l = this.lignes();
+    const o = this.objectifs();
+    return l && l.length > 0 && o ? fabrique(l, o) : null;
   }
 
   nombre(n: number): string {

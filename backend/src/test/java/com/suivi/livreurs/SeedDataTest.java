@@ -6,6 +6,9 @@ import com.suivi.livreurs.common.ClockConfig;
 import com.suivi.livreurs.dashboard.DashboardRepository;
 import com.suivi.livreurs.dashboard.DashboardRow;
 import java.math.BigDecimal;
+import com.suivi.livreurs.stats.CumulDnr;
+import com.suivi.livreurs.stats.StatsRepository;
+import com.suivi.livreurs.livreur.LivreurDto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +32,9 @@ class SeedDataTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    StatsRepository stats;
 
     LocalDate today;
     LocalDate from30;
@@ -180,5 +186,28 @@ class SeedDataTest {
                 .map(d -> repository.findRows(d, d, aliceId).get(0))
                 .anyMatch(r -> r.joursTravailles() == 1 && r.tauxLivraison() == null);
         assertThat(found).isTrue();
+    }
+
+    @Test
+    void previousCalendarMonthHasDriversWithThreeDnr() {
+        LocalDate debut = today.withDayOfMonth(1).minusMonths(1);
+        LocalDate fin = today.withDayOfMonth(1).minusDays(1);
+        assertThat(stats.cumulDnr(debut, fin, 3)).extracting(CumulDnr::nom).contains("Inès Garcia");
+    }
+
+    @Test
+    void anyMonthOfTheSeedHasDriversWithThreeDnr() {
+        for (int debut = 0; debut + 30 <= 90; debut++) {
+            LocalDate from = from90.plusDays(debut);
+            assertThat(stats.cumulDnr(from, from.plusDays(27), 3)).as("fenêtre de 28 jours depuis %s", from)
+                    .extracting(CumulDnr::nom).contains("Inès Garcia");
+        }
+    }
+
+    @Test
+    void karimIsActiveWithoutTourneeOverTheFirstWeekOfTheMonth() {
+        LocalDate debut = today.withDayOfMonth(1);
+        assertThat(stats.actifsSansTournee(debut, debut.plusDays(6))).extracting(LivreurDto::nom)
+                .containsExactly("Karim Haddad");
     }
 }

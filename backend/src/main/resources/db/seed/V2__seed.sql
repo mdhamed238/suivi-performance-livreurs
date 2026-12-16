@@ -95,9 +95,9 @@ SELECT id, d, p, p - h % 2, 0, p - h % 2 - h % 3
 FROM base WHERE nom = 'Hugo Lambert' AND i >= 77 AND i % 7 <> 2
 
 UNION ALL
--- Inès : ~95 % de livraison, ~92 % de photos, 5 DNR sur 90 jours dont 3 sur les 30 derniers
+-- Inès : ~95 % de livraison, ~92 % de photos, un DNR environ tous les 6 jours (au moins 3 sur tout mois)
 SELECT id, d, p, p - 5 - h % 2,
-       CASE WHEN i IN (12, 40, 62, 70, 84) THEN 1 ELSE 0 END,
+       CASE WHEN i % 6 = 2 THEN 1 ELSE 0 END,
        p - 5 - h % 2 - 7 - h % 2
 FROM base WHERE nom = 'Inès Garcia' AND i % 7 <> 1
 

@@ -1,0 +1,98 @@
+# Suivi de la performance des livreurs
+
+Application de suivi quotidien des livreurs : saisie des tournées, liste filtrable et tableau de bord par livreur avec mise en évidence des livreurs sous les objectifs. L'énoncé est dans [`specs.md`](specs.md).
+
+- **Backend** : Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 17
+- **Frontend** : Angular 22 (composants standalone, signals, formulaires réactifs)
+- **Tests** : JUnit 5 + Testcontainers (PostgreSQL réel), Vitest côté Angular
+
+## Lancement
+
+Prérequis : Docker.
+
+```bash
+docker compose up --build
+```
+
+Puis ouvrir <http://localhost:4200>.
+
+Au premier démarrage, la base est créée et remplie avec des **données de démonstration sur les 30 derniers jours**. Chaque cas du tableau de bord y apparaît :
+
+| Livreur | Cas illustré |
+|---|---|
+| Alice Martin | objectifs atteints ; une journée à 0 colis prévus (taux « indéterminé » sur ce jour) |
+| Bruno Petit | taux de livraison < 98 % |
+| Chloé Bernard | taux de photos conformes < 95 % |
+| David Moreau | exactement 2 DNR |
+| Emma Leroy | livreuse inactive avec un historique |
+
+Les dates sont calculées par rapport au jour de création de la base. Pour les régénérer : `docker compose down -v && docker compose up --build`.
+
+## Développement
+
+```bash
+docker compose up -d db                    # PostgreSQL exposé sur localhost:5433
+cd backend && ./mvnw spring-boot:run       # API sur http://localhost:8080
+cd frontend && npm install && npx ng serve # http://localhost:4200, /api redirigé vers le backend
+```
+
+## Tests
+
+```bash
+cd backend && ./mvnw test                  # nécessite Docker (Testcontainers)
+cd frontend && npx ng test --watch=false
+```
+
+Avec OrbStack ou Colima, Testcontainers peut avoir besoin de `DOCKER_HOST` (par ex. `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock`).
+
+Les tests backend couvrent en particulier le calcul du tableau de bord : somme/somme plutôt que moyenne des taux journaliers, bornes incluses, division par zéro, valeurs limites (98 % et 95 % exactement, 2 DNR exactement), ainsi que toutes les règles de validation de la saisie.
+
+## API
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| GET | `/api/livreurs?actif=` | Livreurs (filtre `actif` optionnel) |
+| GET | `/api/tournees?livreurId=&from=&to=` | Tournées filtrées (tous les paramètres sont optionnels), de la plus récente à la plus ancienne |
+| POST | `/api/tournees` | Saisie d'une tournée : 201, 400 (erreurs par champ) ou 409 (doublon) |
+| GET | `/api/dashboard?from=&to=&livreurId=` | Indicateurs par livreur sur la période (`from` et `to` obligatoires) |
+
+Dates au format ISO `yyyy-MM-dd`. Les erreurs suivent le format RFC 9457 (`ProblemDetail`), avec un objet `errors` `{ champ: message }` pour les erreurs de validation.
+
+## Hypothèses retenues
+
+Celles de l'énoncé :
+
+- Les taux sont calculés sur les totaux de la période (somme des livrés / somme des prévus), pas en moyenne des taux journaliers.
+- Validation à la saisie : entiers positifs ou nuls, `colis_livres` ≤ `colis_prevus`, `dnr` ≤ `colis_livres`, `photos_conformes` ≤ `colis_livres`.
+- Les bornes de période sont incluses.
+- Un taux non calculable (division par zéro) est affiché « indéterminé ».
+- Un livreur est signalé s'il remplit au moins une des trois conditions.
+
+Ajoutées dans cette implémentation :
+
+- **Une tournée par livreur et par jour** (contrainte d'unicité), donc « jours travaillés » = nombre de tournées. Une deuxième saisie pour le même jour est refusée (409).
+- Un jour à 0 colis prévus compte quand même comme un jour travaillé.
+- **Un taux indéterminé ne déclenche jamais d'alerte.**
+- Les alertes sont calculées sur les valeurs exactes. Les taux sont affichés avec 2 décimales pour ne pas montrer « 98,0 % » pour un livreur à 97,96 %.
+- La date de tournée ne peut être ni dans le futur ni antérieure à la date d'entrée du livreur.
+- **Livreurs inactifs** : absents du formulaire de saisie (et refusés par l'API), mais conservés dans l'historique et dans le tableau de bord s'ils ont travaillé sur la période.
+- Le tableau de bord liste aussi les livreurs actifs sans tournée sur la période (0 jour, taux indéterminés), s'ils étaient déjà entrés à la fin de la période.
+- Le tableau de bord s'ouvre sur les 30 derniers jours.
+- « Aujourd'hui » s'entend à l'heure de Paris.
+- Les règles de validation sont appliquées dans le formulaire, dans l'API et en base (contraintes `CHECK`).
+
+## Choix techniques
+
+- **Calcul du tableau de bord en SQL** : une seule requête agrège par livreur (`SUM`, `NULLIF` pour la division par zéro, `LEFT JOIN` pour garder les livreurs sans tournée) et calcule les alertes. Les seuils (98 %, 95 %, 2 DNR) sont dans `application.yml` (`objectifs.*`) et passés en paramètres.
+- **JPA** pour la lecture et l'écriture simples, **Flyway** pour le schéma et les données de démonstration (dossier `db/seed`, non chargé par les tests).
+- **Validation en trois couches** : formulaire Angular, Bean Validation avec une contrainte de classe pour les règles entre champs, et contraintes en base.
+- **Tests sur un vrai PostgreSQL** (Testcontainers) pour valider le SQL tel qu'il tourne en production.
+- **Interface volontairement sobre**, sans bibliothèque UI, puisque le design n'est pas évalué.
+
+## Pistes d'amélioration
+
+- Authentification et rôles
+- Gestion des livreurs (création, désactivation)
+- Modification et suppression des tournées
+- Pagination de la liste
+- Évolution des indicateurs dans le temps (graphiques)

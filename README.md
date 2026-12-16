@@ -16,15 +16,23 @@ docker compose up --build
 
 Puis ouvrir <http://localhost:4200>.
 
-Au premier démarrage, la base est créée et remplie avec des **données de démonstration sur les 30 derniers jours**. Chaque cas du tableau de bord y apparaît :
+Au premier démarrage, la base est créée et remplie avec des **données de démonstration : 13 livreurs, environ 790 tournées sur les 90 derniers jours**. Chaque cas du tableau de bord y apparaît, et les résultats changent selon la période choisie :
 
-| Livreur | Cas illustré |
+| Livreur | Cas illustré (sur les 30 derniers jours, période par défaut) |
 |---|---|
-| Alice Martin | objectifs atteints ; une journée à 0 colis prévus (taux « indéterminé » sur ce jour) |
-| Bruno Petit | taux de livraison < 98 % |
+| Alice Martin | objectifs atteints ; hier, une journée à 0 colis prévus (taux « indéterminé » sur ce jour) |
+| Bruno Petit | taux de livraison < 98 % sur 30 jours, mais correct sur 90 jours (dégradation récente) |
 | Chloé Bernard | taux de photos conformes < 95 % |
-| David Moreau | exactement 2 DNR |
-| Emma Leroy | livreuse inactive avec un historique |
+| David Moreau | exactement 2 DNR (3 sur 90 jours) |
+| Emma Leroy | inactive, partie il y a 20 jours |
+| Farid Benali | taux de livraison **exactement 98 %** : non signalé |
+| Gaëlle Robert | taux de photos **exactement 95 %** : non signalée |
+| Hugo Lambert | recrue arrivée il y a 12 jours |
+| Inès Garcia | sous les trois objectifs |
+| Julien Faure | temps partiel (3 jours sur 7), 1 seul DNR : non signalé |
+| Karim Haddad | actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés |
+| Léa Rousseau | inactive depuis 70 jours : visible seulement sur une période longue |
+| Maxime Chevalier | résultats irréguliers d'un jour à l'autre |
 
 Les dates sont calculées par rapport au jour de création de la base. Pour les régénérer : `docker compose down -v && docker compose up --build`.
 

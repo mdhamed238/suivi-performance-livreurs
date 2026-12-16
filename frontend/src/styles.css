@@ -97,3 +97,12 @@ tr.sous-objectif {
 .alerte {
   font-weight: bold;
 }
+
+.legende {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+td small {
+  color: #777;
+}

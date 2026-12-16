@@ -1,0 +1,60 @@
+<h1>Tableau de bord par livreur</h1>
+
+<form class="filtres" [formGroup]="filtres" (ngSubmit)="charger()">
+  <label>Du <input type="date" formControlName="from" /></label>
+  <label>Au <input type="date" formControlName="to" /></label>
+  <label>
+    Livreur
+    <select formControlName="livreurId">
+      <option [ngValue]="null">Tous</option>
+      @for (l of livreurs(); track l.id) {
+        <option [ngValue]="l.id">{{ l.nom }}{{ l.actif ? '' : ' (inactif)' }}</option>
+      }
+    </select>
+  </label>
+  <button type="submit">Afficher</button>
+</form>
+
+<p class="legende">
+  Objectifs : taux de livraison ≥ 98 %, taux de photos conformes ≥ 95 %, moins de 2 DNR.
+  Les livreurs sous objectif sont surlignés et l'indicateur en défaut est en rouge.
+</p>
+
+@if (erreur(); as e) {
+  <p class="erreur">{{ e }}</p>
+}
+
+@if (lignes(); as liste) {
+  @if (liste.length === 0) {
+    <p>Aucun livreur sur cette période</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Livreur</th>
+          <th>Jours travaillés</th>
+          <th>Taux livraison</th>
+          <th>DNR</th>
+          <th>Taux photos conformes</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of liste; track r.livreurId) {
+          <tr [class.sous-objectif]="r.sousObjectif">
+            <td>{{ r.nom }}{{ r.actif ? '' : ' (inactif)' }}</td>
+            <td class="num">{{ r.joursTravailles }}</td>
+            <td class="num taux-livraison" [class.alerte]="r.alerteLivraison">
+              {{ r.tauxLivraison | taux }} <small>({{ r.colisLivres }}/{{ r.colisPrevus }})</small>
+            </td>
+            <td class="num dnr" [class.alerte]="r.alerteDnr">{{ r.nbDnr }}</td>
+            <td class="num taux-photos" [class.alerte]="r.alertePhotos">
+              {{ r.tauxPhotos | taux }} <small>({{ r.photosConformes }}/{{ r.colisLivres }})</small>
+            </td>
+            <td [class.alerte]="r.sousObjectif">{{ r.sousObjectif ? 'Sous objectif' : 'OK' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

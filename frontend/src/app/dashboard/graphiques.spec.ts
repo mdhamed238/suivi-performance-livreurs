@@ -1,5 +1,6 @@
 import { DashboardRow, EvolutionJour } from '../api/models';
-import { COULEURS, configDnr, configEcart, configEvolution, formatPoints } from './graphiques';
+import { Chart } from 'chart.js';
+import { COULEURS, configDnr, configEcart, configEvolution, formatPoints, lignesReferencePlugin } from './graphiques';
 
 const OBJECTIFS = { tauxLivraisonMin: 0.98, tauxPhotosMin: 0.95, dnrSeuil: 2 };
 
@@ -94,5 +95,33 @@ describe('formatPoints', () => {
     expect(formatPoints(1.5)).toBe('+1,50 pt');
     expect(formatPoints(3)).toBe('+3,00 pts');
     expect(formatPoints(0)).toBe('+0,00 pt');
+  });
+});
+
+describe('lignesReferencePlugin', () => {
+  it('pose le libellé au-dessus de la ligne horizontale, sur un fond blanc', () => {
+    const appels: string[] = [];
+    let baseline = '';
+    const ctx = {
+      save: () => undefined, restore: () => undefined, beginPath: () => undefined,
+      moveTo: () => undefined, lineTo: () => undefined, stroke: () => undefined, setLineDash: () => undefined,
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillRect: (_x: number, y: number, _w: number, h: number) => appels.push(`rect ${y} ${y + h}`),
+      fillText: (_t: string, _x: number, y: number) => appels.push(`text ${y} ${baseline}`),
+      set textBaseline(v: string) { baseline = v; },
+    } as unknown as CanvasRenderingContext2D;
+    const chart = {
+      ctx,
+      chartArea: { left: 0, right: 500, top: 0, bottom: 300 },
+      scales: { y: { getPixelForValue: () => 100 } },
+    } as unknown as Chart;
+    lignesReferencePlugin.beforeDatasetsDraw!(chart, {} as never, { lignes: [{ axe: 'y', valeur: 98, libelle: 'Objectif' }] });
+    const [fond, texte] = appels;
+    expect(texte).toMatch(/^text \d+(\.\d+)? bottom$/);
+    const yTexte = Number(texte.split(' ')[1]);
+    expect(yTexte).toBeLessThan(100);
+    const [, haut, bas] = fond.split(' ').map(Number);
+    expect(bas).toBeLessThanOrEqual(100);
+    expect(haut).toBeLessThan(yTexte - 10);
   });
 });

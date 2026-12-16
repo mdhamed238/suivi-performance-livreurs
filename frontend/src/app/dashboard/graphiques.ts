@@ -23,10 +23,10 @@ declare module 'chart.js' {
   }
 }
 
-/** Trace les seuils (objectifs) en tirets gris, avec leur libellé, sur toute la largeur du tracé. */
+/** Trace les seuils (objectifs) en tirets gris avec leur libellé, sous les données pour ne jamais les masquer. */
 export const lignesReferencePlugin: Plugin = {
   id: 'lignesReference',
-  afterDatasetsDraw(chart: Chart, _args, options: { lignes?: LigneReference[] }) {
+  beforeDatasetsDraw(chart: Chart, _args, options: { lignes?: LigneReference[] }) {
     const { ctx, chartArea } = chart;
     for (const ligne of options.lignes ?? []) {
       const scale = chart.scales[ligne.axe];
@@ -43,8 +43,16 @@ export const lignesReferencePlugin: Plugin = {
         ctx.moveTo(chartArea.left, pos);
         ctx.lineTo(chartArea.right, pos);
         ctx.stroke();
+        // Libellé au-dessus de la ligne, sur fond blanc pour rester lisible par-dessus les courbes.
+        const largeur = ctx.measureText(ligne.libelle).width;
+        const x = chartArea.right - 4;
+        const y = pos - 4;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - largeur - 3, y - 15, largeur + 6, 15);
+        ctx.fillStyle = COULEURS.reference;
         ctx.textAlign = 'right';
-        ctx.fillText(ligne.libelle, chartArea.right - 4, pos - 4);
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(ligne.libelle, x, y);
       } else {
         ctx.moveTo(pos, chartArea.top);
         ctx.lineTo(pos, chartArea.bottom);

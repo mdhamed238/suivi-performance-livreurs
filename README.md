@@ -1,9 +1,9 @@
 # Suivi de la performance des livreurs
 
-Application de suivi quotidien des livreurs : saisie des tournées, liste filtrable et tableau de bord par livreur avec mise en évidence des livreurs sous les objectifs. L'énoncé est dans [`specs.md`](specs.md).
+Application de suivi quotidien des livreurs : saisie des tournées, liste filtrable, tableau de bord par livreur (synthèse, comparaison avec la période précédente, écart à l'objectif, graphiques) et statistiques sur une période choisie. L'énoncé est dans [`specs.md`](specs.md).
 
 - **Backend** : Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 17
-- **Frontend** : Angular 22 (composants standalone, signals, formulaires réactifs)
+- **Frontend** : Angular 22 (composants standalone, signals, formulaires réactifs), Chart.js pour les graphiques
 - **Tests** : JUnit 5 + Testcontainers (PostgreSQL réel), Vitest côté Angular
 
 ## Lancement
@@ -28,9 +28,9 @@ Au premier démarrage, la base est créée et remplie avec des **données de dé
 | Farid Benali | taux de livraison **exactement 98 %** : non signalé |
 | Gaëlle Robert | taux de photos **exactement 95 %** : non signalée |
 | Hugo Lambert | recrue arrivée il y a 12 jours |
-| Inès Garcia | sous les trois objectifs |
+| Inès Garcia | sous les trois objectifs, au moins 3 DNR sur tout mois |
 | Julien Faure | temps partiel (3 jours sur 7), 1 seul DNR : non signalé |
-| Karim Haddad | actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés |
+| Karim Haddad | actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés, listé « sans tournée » |
 | Léa Rousseau | inactive depuis 70 jours : visible seulement sur une période longue |
 | Maxime Chevalier | résultats irréguliers d'un jour à l'autre |
 
@@ -65,6 +65,11 @@ Les tests backend couvrent en particulier le calcul du tableau de bord : somme/s
 | GET | `/api/tournees?livreurId=&from=&to=` | Tournées filtrées (tous les paramètres sont optionnels), de la plus récente à la plus ancienne |
 | POST | `/api/tournees` | Saisie d'une tournée : 201, 400 (erreurs par champ) ou 409 (doublon) |
 | GET | `/api/dashboard?from=&to=&livreurId=` | Indicateurs par livreur sur la période (`from` et `to` obligatoires) |
+| GET | `/api/dashboard/evolution?from=&to=&livreurId=` | Totaux et taux jour par jour (366 jours au plus), jours sans tournée inclus |
+| GET | `/api/dashboard/objectifs` | Seuils configurés (taux minimum, seuil de DNR) |
+| GET | `/api/stats/taux-livraison?from=&to=` | Taux de livraison de chaque livreur ayant travaillé sur la période |
+| GET | `/api/stats/dnr?from=&to=&min=3` | Livreurs ayant cumulé au moins `min` DNR (3 par défaut) |
+| GET | `/api/stats/sans-tournee?from=&to=` | Livreurs actifs sans aucune tournée sur la période |
 
 Dates au format ISO `yyyy-MM-dd`. Les erreurs suivent le format RFC 9457 (`ProblemDetail`), avec un objet `errors` `{ champ: message }` (en français) pour les erreurs de validation et les valeurs mal formées.
 
@@ -91,13 +96,55 @@ Ajoutées dans cette implémentation :
 - « Aujourd'hui » s'entend à l'heure de Paris.
 - Les règles de validation sont appliquées dans le formulaire, dans l'API et en base (contraintes `CHECK`).
 
+## Statistiques
+
+La page **Statistiques** répond aux trois questions sur une période choisie (par défaut le mois précédent) :
+
+1. le taux de livraison de chaque livreur (total des colis livrés / total des colis prévus) ;
+2. les livreurs ayant cumulé au moins N DNR (seuil modifiable, 3 par défaut) ;
+3. les livreurs actifs n'ayant effectué aucune tournée (un livreur entré après la période est signalé).
+
+Les requêtes correspondantes, ici pour novembre 2026 et la semaine du 1er au 7 décembre 2026 :
+
+```sql
+-- 1. Taux de livraison par livreur en novembre 2026
+SELECT l.nom,
+       ROUND(SUM(t.colis_livres)::numeric / NULLIF(SUM(t.colis_prevus), 0), 4) AS taux_livraison
+FROM livreurs l
+JOIN tournees t ON t.livreur_id = l.id
+WHERE t.date_tournee BETWEEN DATE '2026-11-01' AND DATE '2026-11-30'
+GROUP BY l.id, l.nom
+ORDER BY l.nom;
+
+-- 2. Livreurs ayant cumulé au moins 3 DNR en novembre 2026
+SELECT l.nom, SUM(t.dnr) AS nb_dnr
+FROM livreurs l
+JOIN tournees t ON t.livreur_id = l.id
+WHERE t.date_tournee BETWEEN DATE '2026-11-01' AND DATE '2026-11-30'
+GROUP BY l.id, l.nom
+HAVING SUM(t.dnr) >= 3
+ORDER BY nb_dnr DESC, l.nom;
+
+-- 3. Livreurs actifs sans aucune tournée du 1er au 7 décembre 2026
+SELECT l.nom
+FROM livreurs l
+WHERE l.actif
+  AND NOT EXISTS (SELECT 1 FROM tournees t
+                  WHERE t.livreur_id = l.id
+                    AND t.date_tournee BETWEEN DATE '2026-12-01' AND DATE '2026-12-07')
+ORDER BY l.nom;
+```
+
+`NULLIF` évite la division par zéro : un livreur sans colis prévu a un taux indéterminé (`NULL`) plutôt qu'une erreur.
+
 ## Choix techniques
 
 - **Calcul du tableau de bord en SQL** : une seule requête agrège par livreur (`SUM`, `NULLIF` pour la division par zéro, `LEFT JOIN` pour garder les livreurs sans tournée) et calcule les alertes. Les seuils (98 %, 95 %, 2 DNR) sont dans `application.yml` (`objectifs.*`) et passés en paramètres.
 - **JPA** pour la lecture et l'écriture simples, **Flyway** pour le schéma et les données de démonstration (dossier `db/seed`, non chargé par les tests).
 - **Validation en trois couches** : formulaire Angular, Bean Validation avec une contrainte de classe pour les règles entre champs, et contraintes en base.
 - **Tests sur un vrai PostgreSQL** (Testcontainers) pour valider le SQL tel qu'il tourne en production.
-- **Interface volontairement sobre**, sans bibliothèque UI, puisque le design n'est pas évalué.
+- **Interface volontairement sobre**, sans bibliothèque UI, puisque le design n'est pas évalué. Chart.js est la seule dépendance ajoutée, chargée uniquement avec le tableau de bord.
+- **Analyses côté client quand c'est possible** : la synthèse, la comparaison avec la période précédente (un second appel à `/api/dashboard`) et l'écart à l'objectif sont calculés à partir des lignes déjà reçues. Seule l'évolution quotidienne a son propre point d'accès.
 
 ## Pistes d'amélioration
 
@@ -105,4 +152,3 @@ Ajoutées dans cette implémentation :
 - Gestion des livreurs (création, désactivation)
 - Modification et suppression des tournées
 - Pagination de la liste
-- Évolution des indicateurs dans le temps (graphiques)

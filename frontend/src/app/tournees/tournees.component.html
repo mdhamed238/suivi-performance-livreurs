@@ -12,7 +12,10 @@
   </label>
   <label>Du <input type="date" formControlName="from" /></label>
   <label>Au <input type="date" formControlName="to" /></label>
-  <button type="submit">Filtrer</button>
+  <button type="submit" [disabled]="chargement()">Filtrer</button>
+  @if (chargement()) {
+    <span class="chargement" aria-live="polite">Chargement…</span>
+  }
 </form>
 
 @if (erreur(); as e) {
@@ -23,6 +26,7 @@
   @if (liste.length === 0) {
     <p>Aucune tournée</p>
   } @else {
+    <p class="legende">{{ liste.length }} tournée{{ liste.length > 1 ? 's' : '' }}, de la plus récente à la plus ancienne</p>
     <table>
       <thead>
         <tr>
@@ -39,7 +43,7 @@
       <tbody>
         @for (t of liste; track t.id) {
           <tr>
-            <td>{{ t.dateTournee }}</td>
+            <td>{{ t.dateTournee | dateFr }}</td>
             <td>{{ t.livreurNom }}</td>
             <td class="num">{{ t.colisPrevus }}</td>
             <td class="num">{{ t.colisLivres }}</td>

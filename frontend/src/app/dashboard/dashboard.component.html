@@ -12,8 +12,12 @@
       }
     </select>
   </label>
-  <button type="submit">Afficher</button>
+  <button type="submit" [disabled]="chargement()">Afficher</button>
+  @if (chargement()) {
+    <span class="chargement" aria-live="polite">Chargement…</span>
+  }
 </form>
+<app-raccourcis (choisir)="appliquer($event)" />
 
 @if (objectifs(); as o) {
   <p class="legende">
@@ -58,7 +62,7 @@
       </div>
     </section>
     @if (periodeComparee(); as p) {
-      <p class="legende">Les évolutions comparent à la période précédente de même durée, du {{ p.from }} au {{ p.to }}.</p>
+      <p class="legende">Les évolutions comparent à la période précédente de même durée, du {{ p.from | dateFr }} au {{ p.to | dateFr }}.</p>
     }
   }
 

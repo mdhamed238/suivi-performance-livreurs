@@ -84,6 +84,8 @@ describe('SaisieComponent', () => {
     req.flush({ id: 9, livreurId: 1, livreurNom: 'Alice', dateTournee: '2026-12-15' });
     fixture.detectChanges();
     expect(texte()).toContain('Tournée enregistrée');
+    expect((fixture.nativeElement as HTMLElement).querySelector('p.succes')?.textContent)
+      .toContain('Tournée enregistrée (Alice, 15/12/2026)');
     const v = fixture.componentInstance.form.getRawValue();
     expect(v.livreurId).toBe(1);
     expect(v.colisPrevus).toBeNull();

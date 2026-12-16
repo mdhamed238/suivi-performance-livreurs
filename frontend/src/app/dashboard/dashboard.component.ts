@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of } from 'rxjs';
 import { ApiService } from '../api/api.service';
 import { DashboardRow, EvolutionJour, Livreur, Objectifs } from '../api/models';
-import { addDays, todayParis } from '../shared/dates';
+import { addDays, Raccourci, todayParis } from '../shared/dates';
+import { DateFrPipe } from '../shared/date-fr.pipe';
 import { messageErreur } from '../shared/erreurs';
 import { GraphiqueComponent } from '../shared/graphique.component';
+import { RaccourcisComponent } from '../shared/raccourcis.component';
 import { TauxPipe } from '../shared/taux.pipe';
 import {
   colisManquants,
@@ -22,7 +24,7 @@ import { configDnr, configEcart, configEvolution } from './graphiques';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, TauxPipe, GraphiqueComponent],
+  imports: [ReactiveFormsModule, TauxPipe, GraphiqueComponent, RaccourcisComponent, DateFrPipe],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent {
@@ -34,6 +36,7 @@ export class DashboardComponent {
   readonly precedent = signal<DashboardRow[]>([]);
   readonly periodeComparee = signal<{ from: string; to: string } | null>(null);
   readonly erreur = signal<string | null>(null);
+  readonly chargement = signal(false);
   readonly jours = signal<EvolutionJour[] | null>(null);
   readonly erreurEvolution = signal<string | null>(null);
   readonly perimetre = signal('toute l\'équipe');
@@ -87,6 +90,7 @@ export class DashboardComponent {
     this.erreur.set(null);
     const f = this.filtres.getRawValue();
     const prec = periodePrecedente(f.from, f.to);
+    this.chargement.set(true);
     forkJoin({
       actuel: this.api.getDashboard(f),
       precedent: this.api.getDashboard({ ...prec, livreurId: f.livreurId }),
@@ -95,7 +99,7 @@ export class DashboardComponent {
         map(jours => ({ jours, erreur: null as string | null })),
         catchError((e: HttpErrorResponse) => of({ jours: null, erreur: messageErreur(e) })),
       ),
-    }).subscribe({
+    }).pipe(finalize(() => this.chargement.set(false))).subscribe({
       next: ({ actuel, precedent, evolution }) => {
         this.periodeComparee.set(prec);
         this.precedent.set(precedent);
@@ -110,6 +114,11 @@ export class DashboardComponent {
         this.erreur.set(messageErreur(e));
       },
     });
+  }
+
+  appliquer(r: Raccourci): void {
+    this.filtres.patchValue({ from: r.from, to: r.to });
+    this.charger();
   }
 
   evolution(livreurId: number): Evolution {

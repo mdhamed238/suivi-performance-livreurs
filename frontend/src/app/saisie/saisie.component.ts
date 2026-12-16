@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DateFrPipe } from '../shared/date-fr.pipe';
 import { ApiService } from '../api/api.service';
 import { CreateTournee, Livreur, ProblemDetail } from '../api/models';
 import { todayParis } from '../shared/dates';
@@ -91,7 +92,7 @@ export class SaisieComponent {
     this.api.createTournee(this.form.getRawValue() as CreateTournee).subscribe({
       next: t => {
         this.enCours.set(false);
-        this.succes.set(`Tournée enregistrée (${t.livreurNom}, ${t.dateTournee})`);
+        this.succes.set(`Tournée enregistrée (${t.livreurNom}, ${new DateFrPipe().transform(t.dateTournee)})`);
         // On garde livreur et date pour enchaîner les saisies.
         this.form.patchValue({ colisPrevus: null, colisLivres: null, dnr: null, photosConformes: null });
         this.form.markAsUntouched();

@@ -16,3 +16,20 @@ export function moisPrecedent(iso: string): { from: string; to: string } {
   const fin = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10);
   return { from: debut, to: fin };
 }
+
+export interface Raccourci {
+  libelle: string;
+  from: string;
+  to: string;
+}
+
+/** Périodes usuelles proposées en un clic, calculées à partir du jour donné. */
+export function raccourcisPeriode(aujourdhui: string): Raccourci[] {
+  return [
+    { libelle: '7 derniers jours', from: addDays(aujourdhui, -6), to: aujourdhui },
+    { libelle: '30 derniers jours', from: addDays(aujourdhui, -29), to: aujourdhui },
+    { libelle: '90 derniers jours', from: addDays(aujourdhui, -89), to: aujourdhui },
+    { libelle: 'Mois en cours', from: `${aujourdhui.slice(0, 8)}01`, to: aujourdhui },
+    { libelle: 'Mois précédent', ...moisPrecedent(aujourdhui) },
+  ];
+}

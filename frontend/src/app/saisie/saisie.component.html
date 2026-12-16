@@ -4,7 +4,7 @@
   <p class="erreur">{{ e }}</p>
 }
 @if (succes(); as s) {
-  <p>{{ s }}</p>
+  <p class="succes" role="status">✓ {{ s }}</p>
 }
 
 <form class="saisie" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>

@@ -4,8 +4,12 @@
   <label>Du <input type="date" formControlName="from" /></label>
   <label>Au <input type="date" formControlName="to" /></label>
   <label>Seuil DNR <input type="number" min="1" step="1" formControlName="dnrMin" /></label>
-  <button type="submit">Afficher</button>
+  <button type="submit" [disabled]="chargement()">Afficher</button>
+  @if (chargement()) {
+    <span class="chargement" aria-live="polite">Chargement…</span>
+  }
 </form>
+<app-raccourcis (choisir)="appliquer($event)" />
 
 @if (erreur(); as e) {
   <p class="erreur">{{ e }}</p>
@@ -60,7 +64,7 @@
           @for (l of r.sansTournee; track l.id) {
             <tr>
               <td>{{ l.nom }}</td>
-              <td>{{ l.dateEntree }}{{ l.dateEntree > r.to ? ' (entré après la période)' : '' }}</td>
+              <td>{{ l.dateEntree | dateFr }}{{ l.dateEntree > r.to ? ' (entré après la période)' : '' }}</td>
             </tr>
           }
         </tbody>

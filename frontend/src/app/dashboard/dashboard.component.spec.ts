@@ -141,4 +141,34 @@ describe('DashboardComponent', () => {
     expect(lignes().length).toBe(1);
     expect(page().textContent).toContain("Période limitée à 366 jours pour l'évolution");
   });
+
+  it('applique un raccourci de période et recharge', () => {
+    const bouton = Array.from(page().querySelectorAll('.raccourcis button'))
+      .find(b => b.textContent?.trim() === '7 derniers jours') as HTMLButtonElement;
+    bouton.click();
+    const debut = addDays(today, -6);
+    expect(fixture.componentInstance.filtres.getRawValue().from).toBe(debut);
+    http.expectOne(`/api/dashboard?from=${debut}&to=${today}`).flush([]);
+    http.expectOne(`/api/dashboard?from=${addDays(today, -13)}&to=${addDays(today, -7)}`).flush([]);
+    http.expectOne(`/api/dashboard/evolution?from=${debut}&to=${today}`).flush([]);
+  });
+
+  it('indique le chargement et désactive le bouton pendant la requête', () => {
+    fixture.componentInstance.charger();
+    fixture.detectChanges();
+    const bouton = page().querySelector('form.filtres button[type=submit]') as HTMLButtonElement;
+    expect(bouton.disabled).toBe(true);
+    expect(page().querySelector('.chargement')?.textContent).toContain('Chargement');
+    http.expectOne(`/api/dashboard?from=${from}&to=${today}`).flush([]);
+    http.expectOne(`/api/dashboard?from=${prevFrom}&to=${prevTo}`).flush([]);
+    http.expectOne(`/api/dashboard/evolution?from=${from}&to=${today}`).flush([]);
+    fixture.detectChanges();
+    expect(bouton.disabled).toBe(false);
+    expect(page().querySelector('.chargement')).toBeNull();
+  });
+
+  it('affiche la période de comparaison au format français', () => {
+    const [a, m, j] = prevFrom.split('-');
+    expect(page().textContent).toContain(`du ${j}/${m}/${a}`);
+  });
 });

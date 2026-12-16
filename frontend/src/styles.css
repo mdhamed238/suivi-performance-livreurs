@@ -156,3 +156,71 @@ h2 {
   max-width: 1100px;
   margin-bottom: 1.5rem;
 }
+
+/* En-tête : nom de l'application et navigation */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2.5rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid #ccc;
+}
+
+header nav {
+  padding: 0;
+  border: none;
+}
+
+.nom-app {
+  font-weight: bold;
+  font-size: 1.05rem;
+  color: #257de0;
+  text-decoration: none;
+}
+
+.raccourcis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.4rem 0 1rem;
+}
+
+.raccourcis button {
+  font-size: 0.85rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.raccourcis button:hover {
+  border-color: #257de0;
+  color: #257de0;
+}
+
+.chargement {
+  align-self: center;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+.succes {
+  color: #1a7f37;
+  font-weight: bold;
+}
+
+/* En-têtes de tableau visibles pendant le défilement des longues listes */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  /* Avec border-collapse, la bordure ne suit pas l'en-tête fixe : un trait la remplace. */
+  box-shadow: inset 0 -1px 0 #ccc;
+}

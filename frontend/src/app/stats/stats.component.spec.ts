@@ -60,7 +60,7 @@ describe('StatsComponent', () => {
   it('liste les livreurs actifs sans tournée et signale ceux entrés après la période', () => {
     expect(lignes('sans-tournee').length).toBe(2);
     expect(lignes('sans-tournee')[0].textContent).not.toContain('entré après la période');
-    expect(lignes('sans-tournee')[1].textContent).toContain('entré après la période');
+    expect(lignes('sans-tournee')[1].textContent).toContain('01/01/2099 (entré après la période)');
   });
 
   it('recharge les trois statistiques sur la période et le seuil choisis', () => {
@@ -97,5 +97,22 @@ describe('StatsComponent', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('La date de début doit être antérieure');
     expect(page().querySelector('section.taux')).toBeNull();
+  });
+
+  it('applique un raccourci de période et recharge', () => {
+    const bouton = Array.from(page().querySelectorAll('.raccourcis button'))
+      .find(b => b.textContent?.trim() === 'Mois en cours') as HTMLButtonElement;
+    bouton.click();
+    const debut = todayParis().slice(0, 8) + '01';
+    repondre(debut, todayParis());
+    expect(fixture.componentInstance.filtres.getRawValue().from).toBe(debut);
+  });
+
+  it('désactive le bouton pendant le chargement', () => {
+    fixture.componentInstance.charger();
+    fixture.detectChanges();
+    expect((page().querySelector('form.filtres button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
+    repondre(from, to);
+    expect((page().querySelector('form.filtres button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
   });
 });

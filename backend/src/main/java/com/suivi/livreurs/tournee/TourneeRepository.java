@@ -12,4 +12,6 @@ public interface TourneeRepository extends JpaRepository<Tournee, Long>, JpaSpec
     @Override
     @EntityGraph(attributePaths = "livreur")
     List<Tournee> findAll(Specification<Tournee> spec, Sort sort);
+
+    boolean existsByLivreurIdAndDateTournee(Long livreurId, java.time.LocalDate dateTournee);
 }

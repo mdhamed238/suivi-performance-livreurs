@@ -1,8 +1,12 @@
 package com.suivi.livreurs.tournee;
 
 import com.suivi.livreurs.common.InvalidRequestException;
+import com.suivi.livreurs.livreur.Livreur;
+import com.suivi.livreurs.livreur.LivreurRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +17,39 @@ public class TourneeService {
     private static final Sort TRI = Sort.by(Sort.Order.desc("dateTournee"), Sort.Order.asc("livreur.nom"));
 
     private final TourneeRepository tournees;
+    private final LivreurRepository livreurs;
+    private final Clock clock;
 
-    public TourneeService(TourneeRepository tournees) {
+    public TourneeService(TourneeRepository tournees, LivreurRepository livreurs, Clock clock) {
         this.tournees = tournees;
+        this.livreurs = livreurs;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public TourneeDto create(CreateTourneeRequest r) {
+        Livreur livreur = livreurs.findById(r.livreurId())
+                .orElseThrow(() -> new InvalidRequestException("livreurId", "Livreur inconnu"));
+        if (!livreur.isActif()) {
+            throw new InvalidRequestException("livreurId", "Livreur inactif");
+        }
+        if (r.dateTournee().isAfter(LocalDate.now(clock))) {
+            throw new InvalidRequestException("dateTournee", "La date ne peut pas être dans le futur");
+        }
+        if (r.dateTournee().isBefore(livreur.getDateEntree())) {
+            throw new InvalidRequestException("dateTournee", "Date antérieure à l'entrée du livreur");
+        }
+        if (tournees.existsByLivreurIdAndDateTournee(livreur.getId(), r.dateTournee())) {
+            throw new DuplicateTourneeException();
+        }
+        try {
+            Tournee saved = tournees.saveAndFlush(new Tournee(livreur, r.dateTournee(),
+                    r.colisPrevus(), r.colisLivres(), r.dnr(), r.photosConformes()));
+            return TourneeDto.from(saved);
+        } catch (DataIntegrityViolationException e) {
+            // Saisie concurrente du même livreur/jour : la contrainte unique a tranché.
+            throw new DuplicateTourneeException();
+        }
     }
 
     @Transactional(readOnly = true)

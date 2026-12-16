@@ -73,7 +73,7 @@ Ajoutées dans cette implémentation :
 - **Une tournée par livreur et par jour** (contrainte d'unicité), donc « jours travaillés » = nombre de tournées. Une deuxième saisie pour le même jour est refusée (409).
 - Un jour à 0 colis prévus compte quand même comme un jour travaillé.
 - **Un taux indéterminé ne déclenche jamais d'alerte.**
-- Les alertes sont calculées sur les valeurs exactes. Les taux sont affichés avec 2 décimales pour ne pas montrer « 98,0 % » pour un livreur à 97,96 %.
+- Les alertes sont calculées sur les valeurs exactes. Les taux sont affichés tronqués à 2 décimales (97,996 % s’affiche « 97,99 % ») pour ne jamais montrer un seuil atteint à tort.
 - La date de tournée ne peut être ni dans le futur ni antérieure à la date d'entrée du livreur.
 - **Livreurs inactifs** : absents du formulaire de saisie (et refusés par l'API), mais conservés dans l'historique et dans le tableau de bord s'ils ont travaillé sur la période.
 - Le tableau de bord liste aussi les livreurs actifs sans tournée sur la période (0 jour, taux indéterminés), s'ils étaient déjà entrés à la fin de la période.

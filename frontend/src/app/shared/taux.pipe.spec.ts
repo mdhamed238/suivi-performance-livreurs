@@ -14,7 +14,9 @@ describe('TauxPipe', () => {
     expect(pipe.transform(0)).toBe('0,00 %');
   });
 
-  it("n'arrondit pas 97,96 % à 98 %", () => {
-    expect(pipe.transform(0.97956)).toBe('97,96 %');
+  it("tronque au lieu d'arrondir, pour ne jamais afficher un seuil atteint à tort", () => {
+    expect(pipe.transform(0.97996)).toBe('97,99 %');
+    expect(pipe.transform(0.94999)).toBe('94,99 %');
+    expect(pipe.transform(0.9375)).toBe('93,75 %');
   });
 });

@@ -7,6 +7,9 @@ export class TauxPipe implements PipeTransform {
     if (v === null || v === undefined) {
       return 'indéterminé';
     }
-    return (v * 100).toFixed(2).replace('.', ',') + ' %';
+    // Troncature (et non arrondi) : un livreur à 97,996 % ne doit pas s'afficher « 98,00 % » alors qu'il est signalé.
+    // Le petit epsilon absorbe les erreurs de flottant (0,9796 × 10000 = 9795,999…).
+    const centiemes = Math.floor(v * 10000 + 1e-6) / 100;
+    return centiemes.toFixed(2).replace('.', ',') + ' %';
   }
 }

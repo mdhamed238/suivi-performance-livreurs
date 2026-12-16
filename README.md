@@ -1,10 +1,28 @@
-# Suivi de la performance des livreurs
+# Suivi de performance des livreurs
 
 Application de suivi quotidien des livreurs : saisie des tournées, liste filtrable, tableau de bord par livreur (synthèse, comparaison avec la période précédente, écart à l'objectif, graphiques) et statistiques sur une période choisie. L'énoncé est dans [`specs.md`](specs.md).
 
 - **Backend** : Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 17
 - **Frontend** : Angular 22 (composants standalone, signals, formulaires réactifs), Chart.js pour les graphiques
 - **Tests** : JUnit 5 + Testcontainers (PostgreSQL réel), Vitest côté Angular
+
+## Aperçu
+
+**Tableau de bord** : synthèse de la période, évolution quotidienne, écart de chaque livreur aux objectifs et tableau par livreur. Les livreurs sous objectif sont surlignés et l'indicateur en défaut est en rouge.
+
+![Tableau de bord](docs/captures/tableau-de-bord.png)
+
+**Saisie d'une tournée** : les incohérences sont signalées dès la saisie (ici, plus de colis livrés que prévus).
+
+![Saisie d'une tournée](docs/captures/saisie.png)
+
+**Liste des tournées**, filtrée par livreur et par période.
+
+![Liste des tournées](docs/captures/tournees.png)
+
+**Statistiques** sur une période choisie : taux de livraison par livreur, cumul de DNR et livreurs actifs sans tournée.
+
+![Statistiques](docs/captures/statistiques.png)
 
 ## Lancement
 

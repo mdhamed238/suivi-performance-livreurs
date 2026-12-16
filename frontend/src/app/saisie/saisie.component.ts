@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../api/api.service';
 import { CreateTournee, Livreur, ProblemDetail } from '../api/models';
 import { todayParis } from '../shared/dates';
@@ -52,6 +53,15 @@ export class SaisieComponent {
       next: l => this.livreurs.set(l),
       error: (e: HttpErrorResponse) => this.erreurGlobale.set(messageErreur(e)),
     });
+    // Une erreur renvoyée par le serveur disparaît dès que l'utilisateur modifie le champ concerné.
+    for (const [champ, control] of Object.entries<AbstractControl>(this.form.controls)) {
+      control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        if (champ in this.erreursServeur()) {
+          const { [champ]: _, ...reste } = this.erreursServeur();
+          this.erreursServeur.set(reste);
+        }
+      });
+    }
   }
 
   /** Message à afficher sous un champ : erreur locale (si touché) puis erreur renvoyée par le serveur. */

@@ -53,6 +53,18 @@ describe('SaisieComponent', () => {
     expect(texte()).toContain('La date ne peut pas être dans le futur');
   });
 
+  it("efface l'erreur du serveur quand le champ est corrigé", () => {
+    remplir({ colisPrevus: 10, colisLivres: 10, dnr: 0, photosConformes: 10 });
+    fixture.componentInstance.enregistrer();
+    http.expectOne('/api/tournees').flush(
+      { status: 400, errors: { dateTournee: 'La date ne peut pas être dans le futur' } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.componentInstance.form.controls.dateTournee.setValue('2026-12-01');
+    fixture.detectChanges();
+    expect(texte()).not.toContain('La date ne peut pas être dans le futur');
+  });
+
   it('affiche le conflit en cas de doublon', () => {
     remplir({ colisPrevus: 10, colisLivres: 10, dnr: 0, photosConformes: 10 });
     fixture.componentInstance.enregistrer();

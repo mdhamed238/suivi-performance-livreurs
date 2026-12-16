@@ -40,6 +40,17 @@ form.filtres {
   margin-bottom: 1rem;
 }
 
+form.saisie {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 320px;
+}
+
+form.saisie button {
+  align-self: flex-start;
+}
+
 label {
   display: flex;
   flex-direction: column;

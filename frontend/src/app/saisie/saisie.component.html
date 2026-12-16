@@ -1,0 +1,65 @@
+<h1>Saisir une tournée</h1>
+
+@if (erreurGlobale(); as e) {
+  <p class="erreur">{{ e }}</p>
+}
+@if (succes(); as s) {
+  <p>{{ s }}</p>
+}
+
+<form class="saisie" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+  <label>
+    Livreur
+    <select formControlName="livreurId">
+      <option [ngValue]="null" disabled>Choisir…</option>
+      @for (l of livreurs(); track l.id) {
+        <option [ngValue]="l.id">{{ l.nom }}</option>
+      }
+    </select>
+    @if (erreur('livreurId'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    Date
+    <input type="date" formControlName="dateTournee" [max]="aujourdhui" />
+    @if (erreur('dateTournee'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    Colis prévus
+    <input type="number" min="0" step="1" formControlName="colisPrevus" />
+    @if (erreur('colisPrevus'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    Colis livrés
+    <input type="number" min="0" step="1" formControlName="colisLivres" />
+    @if (erreur('colisLivres'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    DNR
+    <input type="number" min="0" step="1" formControlName="dnr" />
+    @if (erreur('dnr'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <label>
+    Photos conformes
+    <input type="number" min="0" step="1" formControlName="photosConformes" />
+    @if (erreur('photosConformes'); as e) {
+      <span class="erreur">{{ e }}</span>
+    }
+  </label>
+
+  <button type="submit" [disabled]="enCours()">Enregistrer</button>
+</form>

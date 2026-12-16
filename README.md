@@ -30,10 +30,12 @@ Les dates sont calculées par rapport au jour de création de la base. Pour les 
 
 ## Développement
 
+Dans trois terminaux, depuis la racine du projet :
+
 ```bash
-docker compose up -d db                    # PostgreSQL exposé sur localhost:5433
-cd backend && ./mvnw spring-boot:run       # API sur http://localhost:8080
-cd frontend && npm install && npx ng serve # http://localhost:4200, /api redirigé vers le backend
+docker compose up -d db                       # 1. PostgreSQL exposé sur localhost:5433
+cd backend && ./mvnw spring-boot:run          # 2. API sur http://localhost:8080
+cd frontend && npm install && npx ng serve    # 3. http://localhost:4200, /api redirigé vers le backend
 ```
 
 ## Tests
@@ -56,7 +58,7 @@ Les tests backend couvrent en particulier le calcul du tableau de bord : somme/s
 | POST | `/api/tournees` | Saisie d'une tournée : 201, 400 (erreurs par champ) ou 409 (doublon) |
 | GET | `/api/dashboard?from=&to=&livreurId=` | Indicateurs par livreur sur la période (`from` et `to` obligatoires) |
 
-Dates au format ISO `yyyy-MM-dd`. Les erreurs suivent le format RFC 9457 (`ProblemDetail`), avec un objet `errors` `{ champ: message }` pour les erreurs de validation.
+Dates au format ISO `yyyy-MM-dd`. Les erreurs suivent le format RFC 9457 (`ProblemDetail`), avec un objet `errors` `{ champ: message }` (en français) pour les erreurs de validation et les valeurs mal formées.
 
 ## Hypothèses retenues
 

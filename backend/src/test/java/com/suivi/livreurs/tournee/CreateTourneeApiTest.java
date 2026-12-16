@@ -125,6 +125,24 @@ class CreateTourneeApiTest {
     }
 
     @Test
+    void malformedValuesGiveFrenchFieldErrors() throws Exception {
+        postTournee(actif, "2026-12-15", "\"abc\"", 0, 0, 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.colisPrevus").value("Valeur invalide"));
+        postTournee(actif, "2026-12-15", 2.5, 0, 0, 0)
+                .andExpect(jsonPath("$.errors.colisPrevus").value("Valeur invalide"));
+        postTournee(actif, "2026-13-45", 1, 1, 0, 1)
+                .andExpect(jsonPath("$.errors.dateTournee").value("Valeur invalide"));
+    }
+
+    @Test
+    void brokenJsonGivesFrenchDetail() throws Exception {
+        postJson("{not json")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Corps de requête illisible"));
+    }
+
+    @Test
     void rejectsUnknownLivreur() throws Exception {
         postTournee(999, "2026-12-15", 1, 1, 0, 1)
                 .andExpect(status().isBadRequest())

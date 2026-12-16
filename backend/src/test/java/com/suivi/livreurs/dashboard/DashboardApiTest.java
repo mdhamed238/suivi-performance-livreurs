@@ -73,7 +73,15 @@ class DashboardApiTest {
     @Test
     void dashboardWithMalformedDateReturns400() throws Exception {
         mvc.perform(get("/api/dashboard").param("from", "2026-13-45").param("to", "2026-11-30"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.from").value("Date invalide (format attendu : AAAA-MM-JJ)"));
+    }
+
+    @Test
+    void dashboardMissingDateNamesTheField() throws Exception {
+        mvc.perform(get("/api/dashboard").param("from", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.to").value("Champ obligatoire"));
     }
 
     @Test

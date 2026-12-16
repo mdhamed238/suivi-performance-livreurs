@@ -8,6 +8,7 @@ import com.suivi.livreurs.dashboard.DashboardRow;
 import java.math.BigDecimal;
 import com.suivi.livreurs.stats.CumulDnr;
 import com.suivi.livreurs.stats.StatsRepository;
+import com.suivi.livreurs.stats.TauxLivreur;
 import com.suivi.livreurs.livreur.LivreurDto;
 import java.time.LocalDate;
 import java.util.List;
@@ -188,26 +189,60 @@ class SeedDataTest {
         assertThat(found).isTrue();
     }
 
+    // --- Statistiques : le mois précédent (période par défaut) doit donner des résultats variés ---
+
+    LocalDate debutMoisPrecedent() {
+        return today.withDayOfMonth(1).minusMonths(1);
+    }
+
+    LocalDate finMoisPrecedent() {
+        return today.withDayOfMonth(1).minusDays(1);
+    }
+
     @Test
-    void previousCalendarMonthHasDriversWithThreeDnr() {
-        LocalDate debut = today.withDayOfMonth(1).minusMonths(1);
-        LocalDate fin = today.withDayOfMonth(1).minusDays(1);
-        assertThat(stats.cumulDnr(debut, fin, 3)).extracting(CumulDnr::nom).contains("Inès Garcia");
+    void previousMonthHasSeveralDriversUnderTheDeliveryTarget() {
+        List<TauxLivreur> taux = stats.tauxLivraison(debutMoisPrecedent(), finMoisPrecedent());
+        assertThat(taux).filteredOn(t -> t.tauxLivraison() != null
+                        && t.tauxLivraison().compareTo(new BigDecimal("0.98")) < 0)
+                .extracting(TauxLivreur::nom)
+                .hasSizeGreaterThanOrEqualTo(3)
+                .contains("Inès Garcia", "Thomas Roux");
+    }
+
+    @Test
+    void previousMonthHasSeveralDriversWithThreeDnr() {
+        assertThat(stats.cumulDnr(debutMoisPrecedent(), finMoisPrecedent(), 3)).extracting(CumulDnr::nom)
+                .contains("Inès Garcia", "Thomas Roux");
+    }
+
+    @Test
+    void previousMonthHasAnActiveDriverOnLongLeave() {
+        List<LivreurDto> absents = stats.actifsSansTournee(debutMoisPrecedent(), finMoisPrecedent());
+        assertThat(absents).extracting(LivreurDto::nom).contains("Nadia Lefebvre");
+        assertThat(absents).filteredOn(l -> l.nom().equals("Nadia Lefebvre"))
+                .allSatisfy(l -> assertThat(l.dateEntree()).isBefore(debutMoisPrecedent()));
     }
 
     @Test
     void anyMonthOfTheSeedHasDriversWithThreeDnr() {
-        for (int debut = 0; debut + 30 <= 90; debut++) {
+        for (int debut = 0; debut + 28 <= 90; debut++) {
             LocalDate from = from90.plusDays(debut);
             assertThat(stats.cumulDnr(from, from.plusDays(27), 3)).as("fenêtre de 28 jours depuis %s", from)
-                    .extracting(CumulDnr::nom).contains("Inès Garcia");
+                    .extracting(CumulDnr::nom).contains("Inès Garcia", "Thomas Roux");
         }
     }
 
     @Test
-    void karimIsActiveWithoutTourneeOverTheFirstWeekOfTheMonth() {
+    void nadiaWorkedBeforeHerLeave() {
+        assertThat(row90("Nadia Lefebvre").joursTravailles()).isPositive();
+        assertThat(row("Nadia Lefebvre").joursTravailles()).isZero();
+    }
+
+    @Test
+    void activeDriversWithoutTourneeOverTheFirstWeekOfTheMonth() {
         LocalDate debut = today.withDayOfMonth(1);
         assertThat(stats.actifsSansTournee(debut, debut.plusDays(6))).extracting(LivreurDto::nom)
-                .containsExactly("Karim Haddad");
+                .contains("Karim Haddad", "Nadia Lefebvre")
+                .doesNotContain("Alice Martin", "Emma Leroy");
     }
 }

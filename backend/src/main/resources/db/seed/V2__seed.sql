@@ -1,4 +1,4 @@
--- Données de démonstration : 13 livreurs, 90 derniers jours (CURRENT_DATE - 89 .. CURRENT_DATE).
+-- Données de démonstration : 15 livreurs, 90 derniers jours (CURRENT_DATE - 89 .. CURRENT_DATE).
 --
 -- Les valeurs sont déterministes : elles dépendent de la position du jour dans la fenêtre (i = 0 pour le
 -- plus ancien, 89 pour aujourd'hui) et d'un « bruit » h dérivé de hashtext(nom, i). Le jeu est donc le même,
@@ -17,7 +17,13 @@
 --   Julien Faure      temps partiel (3 jours sur 7), 1 seul DNR : non signalé
 --   Karim Haddad      actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés
 --   Léa Rousseau      inactive depuis 70 jours : visible seulement sur une longue période
---   Maxime Chevalier  résultats irréguliers d'un jour à l'autre
+--   Maxime Chevalier  résultats irréguliers : ~97 % de livraison, des DNR de temps en temps
+--   Nadia Lefebvre    active mais en congé longue durée depuis 65 jours : « active sans tournée »
+--   Thomas Roux       livraison qui se dégrade peu à peu (100 % → ~95 %), un DNR tous les 9 jours
+--
+-- Statistiques (période par défaut = mois précédent) : quel que soit le jour de création, au moins
+-- trois livreurs y sont sous 98 % de livraison, Inès et Thomas y cumulent au moins 3 DNR, et Nadia
+-- y est active sans aucune tournée.
 -- Chacun a un jour de repos hebdomadaire (i % 7 = r), sauf Julien qui ne travaille que 3 jours sur 7.
 
 INSERT INTO livreurs (nom, date_entree, actif) VALUES
@@ -33,7 +39,9 @@ INSERT INTO livreurs (nom, date_entree, actif) VALUES
   ('Julien Faure',     DATE '2024-09-16',  true),
   ('Karim Haddad',     DATE '2022-01-10',  true),
   ('Léa Rousseau',     DATE '2020-06-01',  false),
-  ('Maxime Chevalier', DATE '2025-09-01',  true);
+  ('Maxime Chevalier', DATE '2025-09-01',  true),
+  ('Nadia Lefebvre',   DATE '2023-06-19',  true),
+  ('Thomas Roux',      DATE '2024-03-04',  true);
 
 WITH jours AS (
   -- p = colis prévus du jour (100 à 120)
@@ -121,8 +129,21 @@ SELECT id, d, p, p - 3 - h % 2,
 FROM base WHERE nom = 'Léa Rousseau' AND i < 20 AND i % 7 <> 6
 
 UNION ALL
--- Maxime : 0 à 4 colis non livrés, 0 à 6 photos non conformes, un DNR de temps en temps
-SELECT id, d, p, p - h % 5,
-       CASE WHEN h >= 97 THEN 1 ELSE 0 END,
-       p - h % 5 - h % 7
-FROM base WHERE nom = 'Maxime Chevalier' AND i % 7 <> 4;
+-- Maxime : 0 à 6 colis non livrés (~97 %), quelques photos non conformes, un DNR un jour sur dix environ
+SELECT id, d, p, p - h % 7,
+       CASE WHEN h >= 90 THEN 1 ELSE 0 END,
+       p - h % 7 - h % 4
+FROM base WHERE nom = 'Maxime Chevalier' AND i % 7 <> 4
+
+UNION ALL
+-- Nadia : bons résultats, puis en congé longue durée depuis 65 jours (toujours active)
+SELECT id, d, p, p - h % 2, 0, p - h % 2 - h % 2
+FROM base WHERE nom = 'Nadia Lefebvre' AND i < 25 AND i % 7 <> 5
+
+UNION ALL
+-- Thomas : un colis non livré de plus tous les 15 jours (100 % → ~95 %) et un DNR tous les 9 jours,
+-- y compris quand ce jour tombe sur son repos hebdomadaire (au moins 3 DNR sur toute fenêtre de 28 jours)
+SELECT id, d, p, p - i / 15 - h % 2,
+       CASE WHEN i % 9 = 4 THEN 1 ELSE 0 END,
+       p - i / 15 - h % 2 - h % 3
+FROM base WHERE nom = 'Thomas Roux' AND (i % 7 <> 6 OR i % 9 = 4);

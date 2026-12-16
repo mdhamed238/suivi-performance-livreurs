@@ -34,7 +34,7 @@ docker compose up --build
 
 Puis ouvrir <http://localhost:4200>.
 
-Au premier démarrage, la base est créée et remplie avec des **données de démonstration : 13 livreurs, environ 790 tournées sur les 90 derniers jours**. Chaque cas du tableau de bord y apparaît, et les résultats changent selon la période choisie :
+Au premier démarrage, la base est créée et remplie avec des **données de démonstration : 15 livreurs, environ 890 tournées sur les 90 derniers jours**. Chaque cas du tableau de bord y apparaît, et les résultats changent selon la période choisie :
 
 | Livreur | Cas illustré (sur les 30 derniers jours, période par défaut) |
 |---|---|
@@ -50,7 +50,11 @@ Au premier démarrage, la base est créée et remplie avec des **données de dé
 | Julien Faure | temps partiel (3 jours sur 7), 1 seul DNR : non signalé |
 | Karim Haddad | actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés, listé « sans tournée » |
 | Léa Rousseau | inactive depuis 70 jours : visible seulement sur une période longue |
-| Maxime Chevalier | résultats irréguliers d'un jour à l'autre |
+| Maxime Chevalier | résultats irréguliers : ~97 % de livraison, des DNR de temps en temps |
+| Nadia Lefebvre | active mais en congé longue durée depuis 65 jours : 0 jour travaillé, listée « sans tournée » |
+| Thomas Roux | livraison qui se dégrade peu à peu (100 % → ~95 %) et un DNR tous les 9 jours |
+
+Sur la page **Statistiques** (par défaut le mois précédent), quel que soit le jour de création de la base : 3 à 4 livreurs sont sous 98 % de livraison, Inès et Thomas cumulent au moins 3 DNR, et Nadia est active sans aucune tournée.
 
 Les dates sont calculées par rapport au jour de création de la base. Pour les régénérer : `docker compose down -v && docker compose up --build`.
 

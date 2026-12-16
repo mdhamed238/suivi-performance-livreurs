@@ -1,6 +1,7 @@
 package com.suivi.livreurs.tournee;
 
 import com.suivi.livreurs.common.InvalidRequestException;
+import com.suivi.livreurs.common.Periode;
 import com.suivi.livreurs.livreur.Livreur;
 import com.suivi.livreurs.livreur.LivreurRepository;
 import java.time.Clock;
@@ -69,15 +70,10 @@ public class TourneeService {
 
     @Transactional(readOnly = true)
     public List<TourneeDto> list(Long livreurId, LocalDate from, LocalDate to) {
-        validatePeriod(from, to);
+        Periode.valider(from, to);
         return tournees.findAll(TourneeSpecs.filtre(livreurId, from, to), TRI).stream()
                 .map(TourneeDto::from)
                 .toList();
     }
 
-    public static void validatePeriod(LocalDate from, LocalDate to) {
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new InvalidRequestException("from", "La date de début doit être antérieure ou égale à la date de fin");
-        }
-    }
 }

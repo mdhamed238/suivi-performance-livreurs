@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: suivi
+  datasource:
+    url: jdbc:postgresql://localhost:5432/suivi
+    username: suivi
+    password: suivi
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+
+objectifs:
+  taux-livraison-min: 0.98
+  taux-photos-min: 0.95
+  dnr-seuil: 2

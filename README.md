@@ -79,6 +79,21 @@ Avec OrbStack ou Colima, Testcontainers peut avoir besoin de `DOCKER_HOST` (par 
 
 Les tests backend couvrent en particulier le calcul du tableau de bord : somme/somme plutôt que moyenne des taux journaliers, bornes incluses, division par zéro, valeurs limites (98 % et 95 % exactement, 2 DNR exactement), ainsi que toutes les règles de validation de la saisie.
 
+## Base de données
+
+Le script SQL de création des tables est [`backend/src/main/resources/db/migration/V1__schema.sql`](backend/src/main/resources/db/migration/V1__schema.sql). Flyway l'exécute au démarrage du backend.
+
+- `livreurs` : `id`, `nom`, `date_entree`, `actif`.
+- `tournees` : `id`, `livreur_id`, `date_tournee`, `colis_prevus`, `colis_livres`, `dnr`, `photos_conformes`.
+- Les règles de saisie sont aussi garanties en base. Des contraintes `CHECK` imposent des valeurs positives ou nulles, `colis_livres` ≤ `colis_prevus`, ainsi que `dnr` et `photos_conformes` ≤ `colis_livres`. Une contrainte `UNIQUE (livreur_id, date_tournee)` limite chaque livreur à une tournée par jour.
+
+Les données de démonstration sont dans [`backend/src/main/resources/db/seed/V2__seed.sql`](backend/src/main/resources/db/seed/V2__seed.sql). Les deux scripts sont en SQL PostgreSQL standard et peuvent aussi être exécutés à la main :
+
+```bash
+psql -d <base> -f backend/src/main/resources/db/migration/V1__schema.sql
+psql -d <base> -f backend/src/main/resources/db/seed/V2__seed.sql
+```
+
 ## API
 
 | Méthode | Chemin | Description |

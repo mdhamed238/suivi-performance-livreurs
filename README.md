@@ -81,18 +81,17 @@ Les tests backend couvrent en particulier le calcul du tableau de bord : somme/s
 
 ## Base de données
 
-Le script SQL de création des tables est [`backend/src/main/resources/db/migration/V1__schema.sql`](backend/src/main/resources/db/migration/V1__schema.sql). Flyway l'exécute au démarrage du backend.
+Le script SQL complet est [`base-de-donnees.sql`](base-de-donnees.sql), à la racine du projet. Il crée les tables puis insère les données de démonstration. Pour l'exécuter sur une base PostgreSQL vide :
+
+```bash
+psql -d <base> -f base-de-donnees.sql
+```
 
 - `livreurs` : `id`, `nom`, `date_entree`, `actif`.
 - `tournees` : `id`, `livreur_id`, `date_tournee`, `colis_prevus`, `colis_livres`, `dnr`, `photos_conformes`.
 - Les règles de saisie sont aussi garanties en base. Des contraintes `CHECK` imposent des valeurs positives ou nulles, `colis_livres` ≤ `colis_prevus`, ainsi que `dnr` et `photos_conformes` ≤ `colis_livres`. Une contrainte `UNIQUE (livreur_id, date_tournee)` limite chaque livreur à une tournée par jour.
 
-Les données de démonstration sont dans [`backend/src/main/resources/db/seed/V2__seed.sql`](backend/src/main/resources/db/seed/V2__seed.sql). Les deux scripts sont en SQL PostgreSQL standard et peuvent aussi être exécutés à la main :
-
-```bash
-psql -d <base> -f backend/src/main/resources/db/migration/V1__schema.sql
-psql -d <base> -f backend/src/main/resources/db/seed/V2__seed.sql
-```
+L'application n'a pas besoin de ce fichier : au démarrage, Flyway exécute les mêmes scripts, séparés en deux ([`V1__schema.sql`](backend/src/main/resources/db/migration/V1__schema.sql) et [`V2__seed.sql`](backend/src/main/resources/db/seed/V2__seed.sql)) pour que les tests chargent le schéma sans les données de démonstration. `base-de-donnees.sql` reprend ces deux scripts tels quels, et un test vérifie qu'il reste à jour.
 
 ## API
 

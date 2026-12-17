@@ -4,7 +4,7 @@ Application de suivi quotidien des livreurs : saisie des tournées, liste filtra
 
 - **Backend** : Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL 17
 - **Frontend** : Angular 22 (composants standalone, signals, formulaires réactifs), Chart.js pour les graphiques
-- **Tests** : JUnit 5 + Testcontainers (PostgreSQL réel), Vitest côté Angular
+- **Tests** : JUnit 6 + Testcontainers (PostgreSQL réel), Vitest côté Angular
 
 ## Aperçu
 
@@ -12,7 +12,7 @@ Application de suivi quotidien des livreurs : saisie des tournées, liste filtra
 
 ![Tableau de bord](docs/captures/tableau-de-bord.png)
 
-**Saisie d'une tournée** : les incohérences sont signalées dès la saisie (ici, plus de colis livrés que prévus).
+**Saisie d'une tournée** : les incohérences sont signalées dès la saisie (ici, plus de colis livrés que prévu).
 
 ![Saisie d'une tournée](docs/captures/saisie.png)
 
@@ -38,7 +38,7 @@ Au premier démarrage, la base est créée et remplie avec des **données de dé
 
 | Livreur | Cas illustré (sur les 30 derniers jours, période par défaut) |
 |---|---|
-| Alice Martin | objectifs atteints ; hier, une journée à 0 colis prévus (taux « indéterminé » sur ce jour) |
+| Alice Martin | objectifs atteints ; hier, une journée sans colis prévu (taux « indéterminé » ce jour-là) |
 | Bruno Petit | taux de livraison < 98 % sur 30 jours, mais correct sur 90 jours (dégradation récente) |
 | Chloé Bernard | taux de photos conformes < 95 % |
 | David Moreau | exactement 2 DNR (3 sur 90 jours) |
@@ -46,7 +46,7 @@ Au premier démarrage, la base est créée et remplie avec des **données de dé
 | Farid Benali | taux de livraison **exactement 98 %** : non signalé |
 | Gaëlle Robert | taux de photos **exactement 95 %** : non signalée |
 | Hugo Lambert | recrue arrivée il y a 12 jours |
-| Inès Garcia | sous les trois objectifs, au moins 3 DNR sur tout mois |
+| Inès Garcia | sous les trois objectifs, au moins 3 DNR sur n'importe quel mois |
 | Julien Faure | temps partiel (3 jours sur 7), 1 seul DNR : non signalé |
 | Karim Haddad | actif mais absent depuis 40 jours : 0 jour travaillé, taux indéterminés, listé « sans tournée » |
 | Léa Rousseau | inactive depuis 70 jours : visible seulement sur une période longue |
@@ -108,9 +108,9 @@ Celles de l'énoncé :
 Ajoutées dans cette implémentation :
 
 - **Une tournée par livreur et par jour** (contrainte d'unicité), donc « jours travaillés » = nombre de tournées. Une deuxième saisie pour le même jour est refusée (409).
-- Un jour à 0 colis prévus compte quand même comme un jour travaillé.
+- Un jour sans colis prévu compte quand même comme un jour travaillé.
 - **Un taux indéterminé ne déclenche jamais d'alerte.**
-- Les alertes sont calculées sur les valeurs exactes. Les taux sont affichés tronqués à 2 décimales (97,996 % s’affiche « 97,99 % ») pour ne jamais montrer un seuil atteint à tort.
+- Les alertes sont calculées sur les valeurs exactes. Les taux sont affichés tronqués à 2 décimales (97,996 % s'affiche « 97,99 % ») pour ne jamais montrer un seuil atteint à tort.
 - La date de tournée ne peut être ni dans le futur ni antérieure à la date d'entrée du livreur.
 - **Livreurs inactifs** : absents du formulaire de saisie (et refusés par l'API), mais conservés dans l'historique et dans le tableau de bord s'ils ont travaillé sur la période.
 - Le tableau de bord liste aussi les livreurs actifs sans tournée sur la période (0 jour, taux indéterminés), s'ils étaient déjà entrés à la fin de la période.
@@ -124,7 +124,7 @@ La page **Statistiques** répond aux trois questions sur une période choisie (p
 
 1. le taux de livraison de chaque livreur (total des colis livrés / total des colis prévus) ;
 2. les livreurs ayant cumulé au moins N DNR (seuil modifiable, 3 par défaut) ;
-3. les livreurs actifs n'ayant effectué aucune tournée (un livreur entré après la période est signalé).
+3. les livreurs actifs n'ayant effectué aucune tournée (un livreur entré après la période est indiqué comme tel).
 
 Les requêtes correspondantes, ici pour novembre 2026 et la semaine du 1er au 7 décembre 2026 :
 
@@ -166,7 +166,7 @@ ORDER BY l.nom;
 - **Validation en trois couches** : formulaire Angular, Bean Validation avec une contrainte de classe pour les règles entre champs, et contraintes en base.
 - **Tests sur un vrai PostgreSQL** (Testcontainers) pour valider le SQL tel qu'il tourne en production.
 - **Interface volontairement sobre**, sans bibliothèque UI, puisque le design n'est pas évalué. Chart.js est la seule dépendance ajoutée, chargée uniquement avec le tableau de bord.
-- **Analyses côté client quand c'est possible** : la synthèse, la comparaison avec la période précédente (un second appel à `/api/dashboard`) et l'écart à l'objectif sont calculés à partir des lignes déjà reçues. Seule l'évolution quotidienne a son propre point d'accès.
+- **Analyses côté client quand c'est possible** : la synthèse, la comparaison avec la période précédente (un second appel à `/api/dashboard`) et l'écart à l'objectif sont calculés à partir des lignes déjà reçues. Seules l'évolution quotidienne et les objectifs ont leur propre point d'accès.
 
 ## Pistes d'amélioration
 
